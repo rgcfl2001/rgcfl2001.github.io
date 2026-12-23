@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>rgcfl2001 — 個人空間與創作實驗室</title>
+  <style>
+    :root {
+      --bg: #f8f7f4;
+      --surface: #ffffff;
+      --ink: #1a1a18;
+      --muted: #66655f;
+      --line: #e6e3db;
+      --accent: #2c5e4f;
+      --accent-soft: #e9f2ee;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", "Helvetica Neue", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.7;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .wrap {
+      width: min(920px, 100% - 2.5rem);
+      margin: 0 auto;
+    }
+
+    header {
+      padding: 2rem 0 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: 0.02em;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.85rem;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      font-weight: 500;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    main {
+      flex: 1;
+      padding: 4.5rem 0 4rem;
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 4.5vw, 3.1rem);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      margin-bottom: 1.1rem;
+    }
+
+    .hero p {
+      font-size: 1.1rem;
+      color: var(--muted);
+      max-width: 58ch;
+    }
+
+    .grid {
+      margin-top: 3.5rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1.5rem;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: #cfc9bc;
+    }
+
+    .card-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 0.6rem;
+    }
+
+    .card h2 {
+      font-size: 1.15rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .card p {
+      font-size: 0.94rem;
+      color: var(--muted);
+    }
+
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 1.5rem 0 2.5rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">rgcfl2001</div>
+      <div class="status"><span class="dot"></span>已成功連接 GitHub Pages</div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <h1>你好，歡迎嚟到我嘅個人空間。</h1>
+        <p>呢度係我用嚟放個人網頁、小工具同各種創作實驗嘅地方。網站已經駁好自動發佈，隨時準備好放新作品上去。</p>
+      </section>
+
+      <section class="grid" aria-label="預留區塊">
+        <article class="card">
+          <span class="card-tag">About</span>
+          <h2>關於我</h2>
+          <p>即將加入個人簡介、興趣同聯絡方式。</p>
+        </article>
+
+        <article class="card">
+          <span class="card-tag">Projects</span>
+          <h2>作品與小工具</h2>
+          <p>之後一齊 build 嘅網頁應用、工具或實驗項目都會收錄喺度。</p>
+        </article>
+
+        <article class="card">
+          <span class="card-tag">Notes</span>
+          <h2>筆記與分享</h2>
+          <p>記錄日常靈感、學習心得或任何想分享嘅內容。</p>
+        </article>
+      </section>
+    </main>
+
+    <footer>
+      <span>© 2026 rgcfl2001</span>
+      <a href="https://github.com/rgcfl2001" target="_blank" rel="noopener">GitHub @rgcfl2001</a>
+    </footer>
+  </div>
+</body>
+</html>
