@@ -222,19 +222,18 @@ def main():
     col_avatars = make_col("Avatars")
     col_lights = make_col("LightingAndCamera")
 
-    # 1. Room Architectural Shell (3.50m W x 4.80m D x 2.88m H)
-    # Note: No front wall behind camera so renders & 3D views stay bright and unobstructed; side/back walls frame everything!
-    add_box("Floor", (3.56, 4.86, 0.04), (0, -0.05, -0.02), mats["floor"], bevel=0.0, col=col_env, uv_scale=(5.0, 6.0))
-    add_box("Ceiling", (3.56, 4.86, 0.04), (0, -0.05, 2.90), mats["ceiling"], bevel=0.0, col=col_env)
-    add_box("BackWall", (3.56, 0.06, 2.92), (0, 2.38, 1.44), mats["wall"], bevel=0.0, col=col_env)
-    add_box("LeftWall", (0.06, 4.86, 2.92), (-1.78, -0.05, 1.44), mats["wall"], bevel=0.0, col=col_env)
-    add_box("RightWall", (0.06, 4.86, 2.92), (1.78, -0.05, 1.44), mats["wall"], bevel=0.0, col=col_env)
-    add_box("FrontWall", (3.56, 0.06, 2.92), (0, -2.48, 1.44), mats["wall"], bevel=0.0, col=col_env)
-    # Back ceiling soffit beam + baseboards
-    add_box("SoffitBeam", (3.50, 0.32, 0.34), (0, 2.19, 2.71), mats["wall"], bevel=0.008, col=col_env)
-    add_box("BaseboardBack", (3.50, 0.018, 0.08), (0, 2.34, 0.04), mats["white_matte"], bevel=0.003, col=col_env)
-    add_box("BaseboardLeft", (0.018, 4.80, 0.08), (-1.74, -0.05, 0.04), mats["white_matte"], bevel=0.003, col=col_env)
-    add_box("BaseboardRight", (0.018, 4.80, 0.08), (1.74, -0.05, 0.04), mats["white_matte"], bevel=0.003, col=col_env)
+    # 1. Room Architectural Shell (3.50m W x 5.90m D x 2.88m H — extended back so wide overview camera pulls far back!)
+    add_box("Floor", (3.56, 6.00, 0.04), (0, -0.60, -0.02), mats["floor"], bevel=0.0, col=col_env, uv_scale=(5.0, 7.5))
+    add_box("Ceiling", (3.56, 6.00, 0.04), (0, -0.60, 2.90), mats["ceiling"], bevel=0.0, col=col_env)
+    add_box("BackWall", (3.56, 0.08, 2.92), (0, 2.39, 1.44), mats["wall"], bevel=0.0, col=col_env)
+    add_box("LeftWall", (0.08, 6.00, 2.92), (-1.79, -0.60, 1.44), mats["wall"], bevel=0.0, col=col_env)
+    add_box("RightWall", (0.08, 6.00, 2.92), (1.79, -0.60, 1.44), mats["wall"], bevel=0.0, col=col_env)
+    add_box("FrontWall", (3.56, 0.08, 2.92), (0, -3.59, 1.44), mats["wall"], bevel=0.0, col=col_env)
+    # Back ceiling soffit beam + baseboards (offset cleanly from walls to avoid coplanar overlap)
+    add_box("SoffitBeam", (3.48, 0.32, 0.34), (0, 2.18, 2.70), mats["wall"], bevel=0.008, col=col_env)
+    add_box("BaseboardBack", (3.48, 0.020, 0.08), (0, 2.338, 0.042), mats["white_matte"], bevel=0.003, col=col_env)
+    add_box("BaseboardLeft", (0.020, 5.88, 0.08), (-1.738, -0.60, 0.042), mats["white_matte"], bevel=0.003, col=col_env)
+    add_box("BaseboardRight", (0.020, 5.88, 0.08), (1.738, -0.60, 0.042), mats["white_matte"], bevel=0.003, col=col_env)
 
     # 2. Left Wall Shelving System + Warm Under-Shelf LEDs (Y = -1.18 .. +1.48)
     for ty in (-1.10, -0.26, 0.58, 1.42):
@@ -268,9 +267,9 @@ def main():
     # Shelf 4 (Z=0.94): Plant + Mountain Painting + QK & Pypy Framed Illustration + Books + Plant
     add_plant("S4PlantL", (-1.55, -0.96, 0.953), mats, col_props, 0.082, 0.13, 18)
     add_box("ShelfMtnFrame", (0.022, 0.36, 0.28), (-1.60, -0.50, 1.10), mats["oak"], (0, math.radians(-8), 0), bevel=0.004, col=col_props)
-    add_box("ShelfMtnArt", (0.006, 0.30, 0.22), (-1.588, -0.50, 1.10), mats["shelf_painting"], (0, math.radians(-8), 0), bevel=0.0, col=col_props)
+    add_box("ShelfMtnArt", (0.008, 0.30, 0.22), (-1.580, -0.50, 1.10), mats["shelf_painting"], (0, math.radians(-8), 0), bevel=0.0, col=col_props)
     add_box("ShelfQkFrame", (0.018, 0.17, 0.19), (-1.56, -0.16, 1.055), mats["oak_dark"], (0, math.radians(-8), math.radians(-12)), bevel=0.003, col=col_props)
-    add_box("ShelfQkArt", (0.006, 0.135, 0.155), (-1.548, -0.16, 1.055), mats["qk_pypy_art"], (0, math.radians(-8), math.radians(-12)), bevel=0.0, col=col_props)
+    add_box("ShelfQkArt", (0.008, 0.135, 0.155), (-1.542, -0.16, 1.055), mats["qk_pypy_art"], (0, math.radians(-8), math.radians(-12)), bevel=0.0, col=col_props)
     add_plant("S4PlantMid", (-1.55, 0.14, 0.953), mats, col_props, 0.065, 0.11, 14)
     add_books(col_props, mats, 0.38, 14, 0.94, seed=9)
     add_plant("S4PlantR", (-1.55, 1.26, 0.953), mats, col_props, 0.074, 0.12, 15)
@@ -288,19 +287,30 @@ def main():
     for i in range(3):
         add_box(f"FloorLinenBox_{i}", (0.32, 0.50, 0.26), (-1.56, -0.86 + i * 0.55, 0.13), mats["linen_box"], bevel=0.01, col=col_props)
 
-    # Black Fender Bass Amplifier under right end of shelf
+    # Black Fender Bass Amplifier under right end of shelf (cleanly separated surfaces)
     add_box("FenderAmpBox", (0.29, 0.44, 0.54), (-1.46, 1.08, 0.27), mats["amp_tolex"], bevel=0.018, col=col_props)
-    add_box("FenderAmpGrille", (0.01, 0.38, 0.40), (-1.312, 1.08, 0.24), mats["amp_grille"], bevel=0.002, col=col_props)
-    add_box("FenderAmpPanel", (0.012, 0.38, 0.052), (-1.312, 1.08, 0.485), mats["chrome"], bevel=0.002, col=col_props)
+    add_box("FenderAmpGrille", (0.014, 0.38, 0.40), (-1.304, 1.08, 0.24), mats["amp_grille"], bevel=0.002, col=col_props)
+    add_box("FenderAmpPanel", (0.014, 0.38, 0.052), (-1.304, 1.08, 0.485), mats["chrome"], bevel=0.002, col=col_props)
 
-    # 3. Back Wall: Window + HK Window AC + Skadis Pegboard + Study Desk + MacBook + Bass + Cabinet
-    add_box("WindowFrame", (0.86, 0.06, 0.62), (0.28, 2.33, 2.02), mats["white_matte"], bevel=0.006, col=col_props)
-    add_box("WindowGlass", (0.76, 0.02, 0.52), (0.28, 2.31, 2.02), mats["window_glass"], bevel=0.0, col=col_props)
-    add_box("WindowAC", (0.54, 0.18, 0.38), (0.36, 2.24, 1.96), mats["white_matte"], bevel=0.012, col=col_props)
-    add_box("WindowACVent", (0.32, 0.02, 0.28), (0.28, 2.145, 1.96), mats["linen_box"], bevel=0.003, col=col_props)
+    # 3. Back Wall: Non-Overlapping 4-Bar Window Frame + Glass + HK Window AC (ZERO Z-fighting!)
+    # BackWall front face is at Y = 2.350.
+    # Place WindowGlass cleanly at Y = 2.326 (thickness 0.012 -> 2.320..2.332, 1.8cm clear of BackWall!)
+    add_box("WindowGlass", (0.76, 0.012, 0.52), (0.28, 2.326, 2.02), mats["window_glass"], bevel=0.0, col=col_props)
+    # 4 outer window frame bars surrounding the glass (Y = 2.318, thickness 0.045 -> 2.295..2.340, never touching glass center!)
+    add_box("WinFrameTop", (0.88, 0.045, 0.055), (0.28, 2.318, 2.305), mats["white_matte"], bevel=0.005, col=col_props)
+    add_box("WinFrameBot", (0.88, 0.045, 0.055), (0.28, 2.318, 1.735), mats["white_matte"], bevel=0.005, col=col_props)
+    add_box("WinFrameL", (0.055, 0.045, 0.52), (-0.132, 2.318, 2.02), mats["white_matte"], bevel=0.005, col=col_props)
+    add_box("WinFrameR", (0.055, 0.045, 0.52), (0.692, 2.318, 2.02), mats["white_matte"], bevel=0.005, col=col_props)
+    # HK Window AC Unit sitting cleanly forward (Y = 2.215, thickness 0.17 -> 2.130..2.300, clear of WindowGlass at 2.320!)
+    add_box("WindowAC", (0.52, 0.17, 0.37), (0.37, 2.215, 1.955), mats["white_matte"], bevel=0.012, col=col_props)
+    # Recessed intake grille + louver slats clearly proud at Y = 2.118 (zero coplanar faces!)
+    add_box("WindowACGrille", (0.31, 0.014, 0.28), (0.28, 2.120, 1.955), mats["linen_box"], bevel=0.002, col=col_props)
+    for sl in range(5):
+        add_box(f"ACLouver_{sl}", (0.29, 0.010, 0.016), (0.28, 2.108, 1.855 + sl * 0.05), mats["oak_dark"], bevel=0.001, col=col_props)
+    add_box("WindowACPanel", (0.11, 0.014, 0.28), (0.54, 2.120, 1.955), mats["linen_box"], bevel=0.002, col=col_props)
 
-    # Skadis Pegboard + Studio Headphones + Coiled Earbuds + White Cups
-    add_box("SkadisPegboard", (0.86, 0.022, 0.56), (0.05, 2.33, 1.30), mats["pegboard"], bevel=0.005, col=col_props)
+    # Skadis Pegboard (cleanly proud of BackWall: Y = 2.322, thickness 0.022 -> 2.311..2.333)
+    add_box("SkadisPegboard", (0.86, 0.022, 0.56), (0.05, 2.322, 1.30), mats["pegboard"], bevel=0.005, col=col_props)
     make_torus("HeadphoneBand", 0.088, 0.012, (0.27, 2.285, 1.33), (math.radians(90), 0, 0), mats["black_metal"], col=col_props, arc=math.pi)
     for hx in (0.182, 0.358):
         add_cyl("HeadphoneCup", 0.044, 0.044, 0.036, (hx, 2.285, 1.29), mats["black_metal"], (0, math.radians(90), 0), col=col_props)
@@ -318,9 +328,9 @@ def main():
         add_box("DeskBar", (0.024, 0.52, 0.024), (lx, 1.96, 0.18), mats["black_metal"], bevel=0.002, col=col_props)
 
     add_box("LaptopBase", (0.35, 0.24, 0.012), (0.02, 1.96, 0.766), mats["laptop_metal"], bevel=0.004, col=col_props)
-    add_box("LaptopKeys", (0.30, 0.12, 0.004), (0.02, 1.98, 0.773), mats["black_metal"], bevel=0.001, col=col_props)
-    add_box("LaptopLid", (0.35, 0.008, 0.23), (0.02, 2.095, 0.885), mats["laptop_metal"], (math.radians(-13), 0, 0), bevel=0.004, col=col_props)
-    add_box("LaptopScreen", (0.326, 0.004, 0.206), (0.02, 2.089, 0.885), mats["laptop_screen"], (math.radians(-13), 0, 0), bevel=0.0, col=col_props)
+    add_box("LaptopKeys", (0.30, 0.12, 0.006), (0.02, 1.98, 0.776), mats["black_metal"], bevel=0.001, col=col_props)
+    add_box("LaptopLid", (0.35, 0.010, 0.23), (0.02, 2.098, 0.885), mats["laptop_metal"], (math.radians(-13), 0, 0), bevel=0.004, col=col_props)
+    add_box("LaptopScreen", (0.324, 0.006, 0.204), (0.02, 2.084, 0.885), mats["laptop_screen"], (math.radians(-13), 0, 0), bevel=0.0, col=col_props)
     add_cyl("DeskMugL", 0.034, 0.036, 0.082, (-0.34, 1.90, 0.80), mats["oak_dark"], col=col_props)
     add_cyl("DeskMugR", 0.030, 0.034, 0.075, (0.30, 1.88, 0.798), mats["mug"], col=col_props)
     add_plant("DeskMiniPlant", (0.45, 1.94, 0.76), mats, col_props, 0.044, 0.07, 10)
@@ -331,10 +341,10 @@ def main():
     add_plant("CabinetIvy", (1.32, 1.92, 2.18), mats, col_props, 0.115, 0.17, 24,
               trails=((-0.9, -0.5, 0.90, 12), (-0.4, -0.9, 0.78, 10), (0.2, -0.95, 0.66, 9)))
 
-    # 4. Right Wall Gallery (`aura.jpg`), Plush Armchair, Arched Floor Lamp, Side Table
-    add_box("GalleryFrame", (0.032, 1.18, 0.78), (1.73, -0.96, 1.62), mats["oak"], bevel=0.006, col=col_props)
-    add_box("GalleryMat", (0.008, 1.10, 0.70), (1.712, -0.96, 1.62), mats["frame_mat"], bevel=0.0, col=col_props)
-    add_box("GalleryAuraArt", (0.006, 0.98, 0.60), (1.707, -0.96, 1.62), mats["aura_art"], bevel=0.0, col=col_props)
+    # 4. Right Wall Gallery (`aura.jpg`), Plush Armchair, Arched Floor Lamp, Side Table (clean non-overlapping layers)
+    add_box("GalleryFrame", (0.028, 1.18, 0.78), (1.732, -0.96, 1.62), mats["oak"], bevel=0.006, col=col_props)
+    add_box("GalleryMat", (0.010, 1.10, 0.70), (1.710, -0.96, 1.62), mats["frame_mat"], bevel=0.0, col=col_props)
+    add_box("GalleryAuraArt", (0.008, 0.98, 0.60), (1.698, -0.96, 1.62), mats["aura_art"], bevel=0.0, col=col_props)
 
     build_armchair(col_props, mats)
 
@@ -356,8 +366,8 @@ def main():
     add_box("SideNotebook", (0.14, 0.19, 0.024), (1.28, -1.38, 0.486), mats["black_metal"], (0, 0, 0.22), bevel=0.003, col=col_props)
 
     # 5. Center Woven Jute Rug & Foreground Knitted Pouf
-    add_box("JuteRug", (1.52, 2.38, 0.014), (-0.12, -0.48, 0.007), mats["jute"], bevel=0.005, col=col_props, uv_scale=(3.0, 4.0))
-    make_ellipsoid("KnittedPouf", (0.31, 0.31, 0.185), (-1.18, -1.56, 0.175), mat=mats["knit"], col=col_props, segs=24, rings=16)
+    add_box("JuteRug", (1.56, 2.56, 0.016), (-0.10, -0.58, 0.010), mats["jute"], bevel=0.005, col=col_props, uv_scale=(3.0, 4.0))
+    make_ellipsoid("KnittedPouf", (0.34, 0.34, 0.20), (-1.18, -1.62, 0.19), mat=mats["knit"], col=col_props, segs=24, rings=16)
 
     # 6. Build QK & Pypy Stylized 3D Avatars!
     build_qk_avatar(mats, col_avatars)

@@ -9,18 +9,18 @@ export const CAMERA_PRESETS = [
   {
     id: "overview",
     label: "全景書房",
-    pos: [-0.34, 1.38, 2.38],
-    look: [0.10, 0.90, -0.32],
-    mobilePos: [-0.22, 1.48, 2.42],
-    mobileLook: [0.06, 0.88, -0.25]
+    pos: [-0.26, 1.46, 3.26],
+    look: [0.02, 0.98, -0.35],
+    mobilePos: [-0.16, 1.54, 3.40],
+    mobileLook: [0.02, 0.94, -0.25]
   },
   {
     id: "qk-pypy",
     label: "QK & Pypy",
-    pos: [-0.32, 1.08, 1.56],
-    look: [0.68, 0.62, 0.34],
-    mobilePos: [-0.48, 1.15, 1.78],
-    mobileLook: [0.64, 0.60, 0.34]
+    pos: [-0.26, 1.06, 1.72],
+    look: [0.68, 0.58, 0.42],
+    mobilePos: [-0.42, 1.14, 1.94],
+    mobileLook: [0.64, 0.56, 0.42]
   },
   {
     id: "gallery",

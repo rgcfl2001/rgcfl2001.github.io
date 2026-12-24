@@ -1,6 +1,6 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { GLTFLoader } from "../vendor/GLTFLoader.js";
-import { CAMERA_PRESETS, STUDIO_ZONES } from "./creations.js";
+import { CAMERA_PRESETS, STUDIO_ZONES } from "./creations.js?v=20261224r3";
 
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
@@ -8,9 +8,9 @@ const Z_AXIS = new THREE.Vector3(0, 0, 1);
 
 function getIdealFov() {
   const aspect = window.innerWidth / Math.max(1, window.innerHeight);
-  if (aspect < 0.85) return 60;
-  if (aspect < 1.25) return 54;
-  return 49;
+  if (aspect < 0.85) return 68;
+  if (aspect < 1.25) return 61;
+  return 56;
 }
 
 function isPortrait() {
@@ -54,7 +54,7 @@ export class StudySpace3D {
     this.camera = new THREE.PerspectiveCamera(
       getIdealFov(),
       window.innerWidth / window.innerHeight,
-      0.06,
+      0.12,
       40
     );
 
@@ -124,6 +124,7 @@ export class StudySpace3D {
       this.scene.fog.density = 0.018;
       this.renderer.toneMappingExposure = 1.14;
     } else {
+      this._resetPawTransform();
       this.hemiLight.color.setHex(0xffe9cc);
       this.hemiLight.intensity = 0.95;
       this.windowLight.intensity = 0.42;
@@ -214,9 +215,9 @@ export class StudySpace3D {
       e.preventDefault();
       this.transition = null;
       this.desiredSpherical.radius = THREE.MathUtils.clamp(
-        this.desiredSpherical.radius + e.deltaY * 0.0018,
+        this.desiredSpherical.radius + e.deltaY * 0.0020,
         0.95,
-        3.35
+        4.65
       );
     }, { passive: false });
   }
@@ -236,9 +237,9 @@ export class StudySpace3D {
   }
 
   _clampInsideRoom(vec) {
-    vec.x = THREE.MathUtils.clamp(vec.x, -1.52, 1.52);
-    vec.y = THREE.MathUtils.clamp(vec.y, 0.42, 2.55);
-    vec.z = THREE.MathUtils.clamp(vec.z, -2.05, 2.34);
+    vec.x = THREE.MathUtils.clamp(vec.x, -1.55, 1.55);
+    vec.y = THREE.MathUtils.clamp(vec.y, 0.42, 2.58);
+    vec.z = THREE.MathUtils.clamp(vec.z, -2.05, 3.42);
     return vec;
   }
 
@@ -266,7 +267,7 @@ export class StudySpace3D {
   _loadBlenderGLB() {
     const loader = new GLTFLoader();
     loader.load(
-      "./assets/models/study_space.glb",
+      "./assets/models/study_space.glb?v=20261224r3",
       (gltf) => {
         const root = gltf.scene;
         this.scene.add(root);
@@ -381,6 +382,13 @@ export class StudySpace3D {
     }
   }
 
+  _resetPawTransform() {
+    const paw = this.rig.Pypy_PawR;
+    if (!paw) return;
+    paw.node.position.copy(paw.restPos);
+    paw.node.scale.copy(paw.restScale);
+  }
+
   _updateAvatars(t) {
     if (!this.rig.QK_Torso) return;
 
@@ -396,15 +404,16 @@ export class StudySpace3D {
     const mode = this.interactMode;
 
     if (mode === "pet") {
+      this._resetPawTransform();
       // QK leans gently forward and strokes Pypy's head; Pypy wags happily and leans into QK's hand!
       const stroke = Math.sin(t * 4.2);
-      this._applyRigDelta("QK_Torso", -0.14 + breath, 0, 0);
+      this._applyRigDelta("QK_Torso", -0.16 + breath, 0.08, 0);
       this._applyRigDelta("QK_Head", -0.12 + stroke * 0.03, stroke * 0.04, 0.05);
-      this._applyRigDelta("QK_RightArm", 0.34 + stroke * 0.08, 0.08, 0.10);
-      this._applyRigDelta("QK_RightForearm", 0.24 - stroke * 0.14, stroke * 0.12, 0);
+      this._applyRigDelta("QK_RightArm", 0.38 + stroke * 0.08, 0.16, 0.12);
+      this._applyRigDelta("QK_RightForearm", 0.26 - stroke * 0.14, stroke * 0.12, 0);
       this._applyRigDelta("QK_LeftArm", 0.04, 0, 0);
 
-      this._applyRigDelta("Pypy_Body", -0.08 + Math.sin(t * 4.2) * 0.025, 0, 0);
+      this._applyRigDelta("Pypy_Body", -0.06 + Math.sin(t * 4.2) * 0.025, 0, 0);
       this._applyRigDelta("Pypy_Head", 0.14 + stroke * 0.05, stroke * 0.05, Math.sin(t * 2.1) * 0.09);
       this._applyRigDelta("Pypy_Tail", 0.08, Math.sin(t * 11.5) * 0.38, 0);
       this._applyRigDelta("Pypy_PawR", 0, 0, 0);
@@ -416,25 +425,31 @@ export class StudySpace3D {
         this._spawnEmote("♥");
       }
     } else if (mode === "paw") {
-      // QK holds out palm; Pypy lifts right white paw up into QK's hand ("比手手")!
-      const shake = Math.sin(t * 5.0);
-      this._applyRigDelta("QK_Torso", -0.10 + breath, 0, 0);
-      this._applyRigDelta("QK_Head", -0.08 + shake * 0.03, 0, -0.06);
-      this._applyRigDelta("QK_RightArm", 0.22 + shake * 0.05, 0.14, 0.05);
-      this._applyRigDelta("QK_RightForearm", 0.18 + shake * 0.08, 0, 0);
+      // QK lowers right hand into the open gap; Pypy reaches right white paw HIGH UP & FORWARD out past her white chest ruff to shake hands!
+      const shake = Math.sin(t * 5.6);
+      this._applyRigDelta("QK_Torso", -0.28 + breath, 0.08, 0);
+      this._applyRigDelta("QK_Head", -0.18 + shake * 0.03, 0, -0.05);
+      this._applyRigDelta("QK_RightArm", -0.22 + shake * 0.08, 0.12, -0.10);
+      this._applyRigDelta("QK_RightForearm", -0.28 + shake * 0.14, 0, 0);
 
-      this._applyRigDelta("Pypy_Body", 0.04 + Math.abs(shake) * 0.03, 0, 0);
-      this._applyRigDelta("Pypy_Head", 0.10, 0, shake * 0.07);
-      this._applyRigDelta("Pypy_PawR", -0.78 + shake * 0.14, -0.12, 0);
-      this._applyRigDelta("Pypy_Tail", 0.12, Math.sin(t * 13.0) * 0.44, 0);
-      this._applyRigDelta("Pypy_EarL", 0.10, 0, -0.04);
-      this._applyRigDelta("Pypy_EarR", 0.10, 0, 0.04);
+      this._applyRigDelta("Pypy_Body", -0.20 + Math.abs(shake) * 0.03, 0, 0);
+      this._applyRigDelta("Pypy_Head", 0.22, 0, shake * 0.07);
+      const paw = this.rig.Pypy_PawR;
+      if (paw) {
+        paw.node.position.set(paw.restPos.x + 0.02, paw.restPos.y + 0.06, paw.restPos.z - 0.07);
+        paw.node.scale.set(paw.restScale.x * 1.12, paw.restScale.y * 1.28, paw.restScale.z * 1.12);
+      }
+      this._applyRigDelta("Pypy_PawR", 1.78 + shake * 0.22, -0.08, -0.18);
+      this._applyRigDelta("Pypy_Tail", 0.14, Math.sin(t * 13.0) * 0.44, 0);
+      this._applyRigDelta("Pypy_EarL", 0.14, 0, -0.04);
+      this._applyRigDelta("Pypy_EarR", 0.14, 0, 0.04);
 
       if (t - this.lastEmoteTime > 2.8) {
         this.lastEmoteTime = t;
         this._spawnEmote("🐾");
       }
     } else if (mode === "music") {
+      this._resetPawTransform();
       // Both sway joyfully to music rhythm!
       const beat = Math.sin(t * 3.4);
       const halfBeat = Math.sin(t * 1.7);
@@ -455,6 +470,7 @@ export class StudySpace3D {
         this._spawnEmote(Math.random() > 0.5 ? "♪" : "♫");
       }
     } else {
+      this._resetPawTransform();
       // Cozy quiet companionship
       this._applyRigDelta("QK_Torso", breath, 0, 0);
       this._applyRigDelta("QK_Head", Math.sin(t * 0.7) * 0.04, Math.sin(t * 0.45) * 0.09, 0);
@@ -490,6 +506,7 @@ export class StudySpace3D {
         this.transition = null;
       }
     } else {
+      this._resetPawTransform();
       this.spherical.theta += (this.desiredSpherical.theta - this.spherical.theta) * 0.12;
       this.spherical.phi += (this.desiredSpherical.phi - this.spherical.phi) * 0.12;
       this.spherical.radius += (this.desiredSpherical.radius - this.spherical.radius) * 0.12;
@@ -514,6 +531,7 @@ export class StudySpace3D {
         item.el.style.opacity = "0";
         item.el.style.pointerEvents = "none";
       } else {
+      this._resetPawTransform();
         item.el.style.opacity = "1";
         item.el.style.pointerEvents = "auto";
         item.el.style.left = `${(p.x * 0.5 + 0.5) * w}px`;

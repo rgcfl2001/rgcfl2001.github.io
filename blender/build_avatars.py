@@ -188,10 +188,9 @@ def build_pypy_avatar(mats, col):
     angled in an open V-composition toward QK so BOTH Pypy's adorable Sheltie face & QK's face
     shine clearly toward the viewer while interacting!
     """
-    # Positioned right beneath QK's reaching right hand at (0.48, -0.18), facing front-right (-132 deg)
-    # so Pypy looks lovingly toward QK while showing her adorable Sheltie face to the viewer!
-    yaw = math.radians(-132)
-    root = make_empty("Pypy_Root", loc=(0.46, -0.16, 0.015), rot=(0, 0, yaw), col=col)
+    # Positioned with a clean open gap in front of QK's knees so lifted paw + QK's hand meet clearly mid-air!
+    yaw = math.radians(-102)
+    root = make_empty("Pypy_Root", loc=(0.34, -0.38, 0.015), rot=(0, 0, yaw), col=col)
 
     body_grp = make_empty("Pypy_Body", loc=(0, 0, 0), parent=root, col=col)
 
