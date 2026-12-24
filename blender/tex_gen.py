@@ -156,6 +156,27 @@ def generate_textures(tex_dir):
     _save_rgba_png(p, arr)
     paths["shelf_painting"] = p
 
+    # 11. Open Sheet Music Score Texture (256x160) for the White Digital Piano!
+    sh, sw = 160, 256
+    syy, sxx = np.mgrid[0:sh, 0:sw]
+    arr = np.zeros((sh, sw, 4), dtype=np.uint8)
+    arr[:] = [250, 246, 236, 255]
+    # Center book spine crease
+    arr[:, 126:130] = [212, 202, 186, 255]
+    # Musical staves & noteheads across both pages
+    for page_x0, page_x1 in ((16, 114), (142, 240)):
+        for staff_y in (28, 66, 104):
+            for ln in range(5):
+                y_line = staff_y + ln * 4
+                arr[y_line, page_x0:page_x1] = [95, 88, 78, 255]
+            for nx in range(page_x0 + 8, page_x1 - 6, 11):
+                ny = staff_y + ((nx * 7 + staff_y) % 16)
+                nmask = ((sxx - nx) ** 2 + (syy - ny) ** 2) <= 6
+                arr[nmask] = [48, 44, 40, 255]
+    p = os.path.join(tex_dir, "sheet_music.png")
+    _save_rgba_png(p, arr)
+    paths["sheet_music"] = p
+
     return paths
 
 
@@ -221,6 +242,9 @@ def create_all_materials(site_dir, tex_paths):
         "aura_art": make_mat("AuraArt", roughness=0.45, tex_path=os.path.join(assets_dir, "aura.jpg")),
         "qk_pypy_art": make_mat("QkPypyArt", roughness=0.45, tex_path=os.path.join(assets_dir, "qk-pypy-art.jpg")),
         "shelf_painting": make_mat("ShelfPainting", roughness=0.52, tex_path=tex_paths["shelf_painting"]),
+        "sheet_music": make_mat("SheetMusic", roughness=0.78, tex_path=tex_paths["sheet_music"]),
+        "piano_white": make_mat("PianoWhite", (0.965, 0.958, 0.945, 1.0), roughness=0.34),
+        "piano_felt": make_mat("PianoFelt", (0.28, 0.14, 0.14, 1.0), roughness=0.90),
         "frame_mat": make_mat("FrameMat", (0.97, 0.94, 0.89, 1.0), roughness=0.86),
         # Avatar materials (QK & Pypy!)
         "qk_skin": make_mat("QkSkin", (0.96, 0.80, 0.69, 1.0), roughness=0.62),

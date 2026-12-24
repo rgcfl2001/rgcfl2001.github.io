@@ -1,5 +1,5 @@
-import { CAMERA_PRESETS, STUDIO_ZONES } from "./creations.js?v=20261224r10";
-import { StudySpace3D } from "./scene.js?v=20261224r10";
+import { CAMERA_PRESETS, STUDIO_ZONES } from "./creations.js?v=20261224r11";
+import { StudySpace3D } from "./scene.js?v=20261224r11";
 
 const INTERACTION_LABELS = {
   pet: "QK 正溫柔摸緊 Pypy 個頭，Pypy 開心到搖晒尾 ♥",
