@@ -1,5 +1,5 @@
-import { CAMERA_PRESETS, STUDIO_ZONES } from "./creations.js?v=20261224r9";
-import { StudySpace3D } from "./scene.js?v=20261224r9";
+import { CAMERA_PRESETS, STUDIO_ZONES } from "./creations.js?v=20261224r10";
+import { StudySpace3D } from "./scene.js?v=20261224r10";
 
 const INTERACTION_LABELS = {
   pet: "QK 正溫柔摸緊 Pypy 個頭，Pypy 開心到搖晒尾 ♥",
@@ -133,7 +133,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Populate Bottom Camera Preset Bar
+  // Populate Bottom Camera Preset Bar (clicking location flies camera only; 2D drawer opens only when clicking 3D hotspot dots!)
   CAMERA_PRESETS.forEach((preset, idx) => {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -142,12 +142,8 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.textContent = preset.label;
     btn.addEventListener("click", () => {
       setActivePresetBtn(preset.id);
+      closeDrawer();
       space.goToPreset(preset.id);
-      if (STUDIO_ZONES[preset.id]) {
-        openZoneDrawer(preset.id);
-      } else {
-        closeDrawer();
-      }
     });
     cameraBar.appendChild(btn);
   });

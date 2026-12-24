@@ -25,26 +25,26 @@ export const CAMERA_PRESETS = [
   {
     id: "gallery",
     label: "畫廊牆",
-    pos: [-0.12, 1.58, 0.96],
-    look: [1.72, 1.56, 1.18],
-    mobilePos: [-0.35, 1.58, 0.96],
-    mobileLook: [1.72, 1.56, 1.02]
+    pos: [0.18, 1.62, 0.96],
+    look: [1.70, 1.62, 0.96],
+    mobilePos: [-0.24, 1.62, 0.96],
+    mobileLook: [1.70, 1.62, 0.96]
   },
   {
     id: "desk",
     label: "創作書桌",
-    pos: [0.06, 1.30, -0.62],
-    look: [0.04, 1.06, -2.10],
-    mobilePos: [0.06, 1.36, -0.35],
-    mobileLook: [0.04, 1.04, -2.10]
+    pos: [-0.14, 1.30, -0.58],
+    look: [-0.16, 1.06, -2.10],
+    mobilePos: [-0.14, 1.36, -0.30],
+    mobileLook: [-0.16, 1.04, -2.10]
   },
   {
     id: "music",
     label: "音樂角落",
-    pos: [-0.18, 1.14, -0.52],
-    look: [0.78, 0.88, -2.02],
-    mobilePos: [-0.30, 1.18, -0.20],
-    mobileLook: [0.76, 0.88, -2.02]
+    pos: [0.12, 1.18, -0.40],
+    look: [0.58, 0.96, -1.92],
+    mobilePos: [0.02, 1.22, -0.10],
+    mobileLook: [0.58, 0.96, -1.92]
   },
   {
     id: "shelf",
@@ -100,7 +100,7 @@ export const STUDIO_ZONES = {
     title: "右牆畫廊 · 視覺創作",
     subtitle: "畫作、影像與靜謐光影收藏",
     badge: "視覺作品",
-    anchor: [1.66, 1.60, 0.96],
+    anchor: [1.66, 1.98, 0.56],
     description: "書房右邊牆身係專屬展覽牆，會持續換展同收錄 QK 嘅繪畫、數碼創作與視覺作品。",
     items: [
       {
@@ -126,7 +126,7 @@ export const STUDIO_ZONES = {
     title: "創作書桌 · 數位與網頁實驗室",
     subtitle: "網頁作品、小工具與奇思妙想",
     badge: "數位創作",
-    anchor: [0.02, 1.06, -1.98],
+    anchor: [-0.18, 1.06, -1.98],
     description: "洞洞板同木書桌係所有數碼作品誕生嘅地方——由互動網頁、生活小工具到創意實驗，都會放喺呢部筆電入面。",
     items: [
       {
@@ -152,7 +152,7 @@ export const STUDIO_ZONES = {
     title: "音樂角落 · Bass、鋼琴與耳機",
     subtitle: "旋律紀錄、翻彈與原創音軌",
     badge: "音樂空間",
-    anchor: [0.82, 1.05, -1.96],
+    anchor: [0.56, 1.05, -1.86],
     description: "日落漸層電貝斯、Fender 音箱同洞洞板上嘅監聽耳機——所有錄音、鋼琴彈奏或貝斯片段都會收錄喺呢個角落。",
     items: [
       {

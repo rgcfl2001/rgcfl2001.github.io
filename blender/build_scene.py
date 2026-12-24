@@ -91,28 +91,36 @@ def add_cyl(name, r1, r2, depth, loc, mat, rot=(0, 0, 0), segs=20, parent=None, 
     return obj
 
 
-def add_plant(name, loc, mats, col, pot_r=0.08, pot_h=0.12, leaves=16, trails=()):
+def add_plant(name, loc, mats, col, pot_r=0.08, pot_h=0.12, leaves=16, trails=(), with_saucer=False):
     grp = bpy.data.objects.new(name, None)
     grp.location = loc
     col.objects.link(grp)
-    add_cyl(f"{name}_Pot", pot_r * 0.76, pot_r, pot_h, (0, 0, pot_h * 0.5), mats["pot"], parent=grp, col=col)
-    add_cyl(f"{name}_Soil", pot_r * 0.88, pot_r * 0.88, 0.012, (0, 0, pot_h - 0.006), mats["soil"], parent=grp, col=col)
+    base_z = 0.0
+    if with_saucer:
+        add_cyl(f"{name}_Saucer", pot_r * 0.92, pot_r * 1.04, 0.010, (0, 0, 0.005), mats["oak_dark"], parent=grp, col=col)
+        base_z = 0.011
+    # Pot body stops 8mm below full height while a torus rim crowns pot_h, and dark soil sits 4mm above pot body (ZERO coplanar Z-fighting!)
+    body_h = pot_h - 0.008
+    add_cyl(f"{name}_Pot", pot_r * 0.76, pot_r * 0.97, body_h, (0, 0, base_z + body_h * 0.5), mats["pot"], parent=grp, col=col)
+    make_torus(f"{name}_Rim", pot_r * 0.94, 0.006, (0, 0, base_z + pot_h - 0.004), (0, 0, 0), mats["pot"], parent=grp, col=col)
+    add_cyl(f"{name}_Soil", pot_r * 0.88, pot_r * 0.88, 0.008, (0, 0, base_z + body_h + 0.005), mats["soil"], parent=grp, col=col)
     leaf_mats = [mats["leaf_dark"], mats["leaf_mid"], mats["leaf_light"]]
     for i in range(leaves):
-        ang = (i / leaves) * math.pi * 2 + (i % 3) * 0.25
-        rad = pot_r * (0.22 + (i % 3) * 0.24)
+        ang = (i / leaves) * math.pi * 2 + (i % 3) * 0.28
+        rad = pot_r * (0.24 + (i % 3) * 0.23)
         lx, ly = math.cos(ang) * rad, math.sin(ang) * rad
-        lz = pot_h + 0.02 + (i % 3) * 0.026
-        make_ellipsoid(f"{name}_L{i}", (0.026, 0.042, 0.007), (lx, ly, lz),
-                       (math.radians(24 + (i % 3) * 14), 0, ang - math.pi / 2),
+        # Stagger every single leaf height slightly so zero leaf faces share a plane
+        lz = base_z + pot_h + 0.016 + (i % 4) * 0.014 + i * 0.0018
+        make_ellipsoid(f"{name}_L{i}", (0.025, 0.041, 0.007), (lx, ly, lz),
+                       (math.radians(22 + (i % 4) * 11), math.radians((i % 2) * 8 - 4), ang - math.pi / 2),
                        mat=leaf_mats[i % 3], parent=grp, col=col, segs=10, rings=8)
     for ti, (dx, dy, length, count) in enumerate(trails):
         for k in range(1, count + 1):
             t = k / float(count)
-            out = pot_r * 0.85 + math.sin(t * math.pi * 0.7) * 0.12
+            out = pot_r * 0.88 + math.sin(t * math.pi * 0.7) * 0.12
             px = dx * out + math.sin(t * 5 + ti) * 0.022
             py = dy * out + math.cos(t * 5 + ti) * 0.022
-            pz = pot_h - t * length
+            pz = base_z + pot_h - t * length
             make_ellipsoid(f"{name}_T{ti}_{k}", (0.024, 0.038, 0.006), (px, py, pz),
                            (math.radians(64), math.radians((k % 2) * 24 - 12), math.atan2(dy, dx)),
                            mat=leaf_mats[(k + ti) % 3], parent=grp, col=col, segs=10, rings=8)
@@ -149,8 +157,8 @@ def add_books(col, mats, start_y, count, shelf_z, seed=1):
 
 def build_sculpted_bass(col, mats):
     grp = bpy.data.objects.new("Zone_Music_Bass", None)
-    grp.location = (0.84, 2.02, 0.0)
-    grp.rotation_euler = (0, 0, math.radians(-14))
+    grp.location = (0.56, 1.88, 0.0)
+    grp.rotation_euler = (0, 0, math.radians(-16))
     col.objects.link(grp)
 
     # A-frame metal guitar stand
@@ -183,6 +191,62 @@ def build_sculpted_bass(col, mats):
     add_box("BassHeadstock", (0.074, 0.018, 0.165), (0.01, 0.002, 1.05), mats["oak"], (0, math.radians(5), 0), bevel=0.005, parent=bass, col=col)
     for p in range(4):
         add_cyl(f"BassPeg_{p}", 0.011, 0.011, 0.018, (-0.042, 0, 1.00 + p * 0.034), mats["chrome"], (0, math.radians(90), 0), segs=10, parent=bass, col=col)
+
+
+def build_wardrobe(col, mats):
+    """
+    Wider, detailed Nordic/Muji Double-Door Corner Wardrobe (0.94m W x 0.58m D x 2.24m H)
+    with warm oak toe-kick plinth, oak top crown trim, recessed shadow-seam carcass,
+    twin Shaker paneled upper doors with sleek oak/black handles, and two lower storage drawers!
+    """
+    wx, wy = 1.25, 2.04  # Spans X: 0.78..1.72, Y: 1.75..2.33
+    w_width = 0.94
+    w_depth = 0.58
+
+    # 1. Recessed warm oak toe-kick plinth (H: 0.08m)
+    add_box("WardrobePlinth", (w_width - 0.04, w_depth - 0.04, 0.08), (wx, wy + 0.01, 0.04), mats["oak"], bevel=0.004, col=col)
+
+    # 2. Main cabinet carcass (dark inner reveal backing so door & drawer gaps have crisp shadow lines!)
+    add_box("WardrobeShadowBack", (w_width - 0.03, w_depth - 0.02, 2.12), (wx, wy + 0.01, 1.14), mats["oak_dark"], bevel=0.004, col=col)
+    # Outer white side panels & center divider shelf
+    add_box("WardrobeSideL", (0.026, w_depth, 2.13), (wx - w_width * 0.5 + 0.013, wy, 1.145), mats["white_matte"], bevel=0.004, col=col)
+    add_box("WardrobeSideR", (0.026, w_depth, 2.13), (wx + w_width * 0.5 - 0.013, wy, 1.145), mats["white_matte"], bevel=0.004, col=col)
+    add_box("WardrobeBackBox", (w_width - 0.052, w_depth - 0.03, 2.13), (wx, wy + 0.015, 1.145), mats["white_matte"], bevel=0.004, col=col)
+
+    # 3. Warm oak top crown cornice board (Z: 2.21..2.24)
+    add_box("WardrobeCrown", (w_width + 0.016, w_depth + 0.02, 0.030), (wx, wy - 0.005, 2.225), mats["oak"], bevel=0.005, col=col, uv_scale=(2.0, 1.0))
+
+    # Front face of carcass is at Y = wy - w_depth/2 = 2.04 - 0.29 = 1.750.
+    # Place doors & drawer fronts proudly at Y = 1.734 (thickness 0.022 -> 1.723..1.745, cleanly separated!)
+    front_y = 1.734
+
+    # 4. Lower Twin Wide Drawers (Z: 0.09..0.33 and 0.345..0.585)
+    drawer_w = w_width - 0.064
+    for d_idx, dz in enumerate((0.21, 0.465)):
+        add_box(f"WardrobeDrawer_{d_idx}", (drawer_w, 0.022, 0.232), (wx, front_y, dz), mats["white_matte"], bevel=0.005, col=col)
+        # Subtle recessed Shaker groove border on drawer
+        add_box(f"WardrobeDrawerTrim_{d_idx}", (drawer_w - 0.08, 0.008, 0.155), (wx, front_y - 0.013, dz), mats["cream_fabric"], bevel=0.003, col=col)
+        # Sleek horizontal oak + black metal pull handle
+        add_box(f"WardrobeDrawerPull_{d_idx}", (0.18, 0.018, 0.016), (wx, front_y - 0.026, dz + 0.02), mats["oak_dark"], bevel=0.003, col=col)
+
+    # 5. Upper Twin Full-Height Shaker Doors (Z: 0.605..2.195, height 1.59m)
+    door_w = (w_width - 0.074) * 0.5
+    door_h = 1.585
+    door_z = 1.40
+    for s_idx, sx in enumerate((-door_w * 0.5 - 0.006, door_w * 0.5 + 0.006)):
+        dx = wx + sx
+        add_box(f"WardrobeDoor_{s_idx}", (door_w, 0.022, door_h), (dx, front_y, door_z), mats["white_matte"], bevel=0.005, col=col)
+        # Upper & lower Shaker inset accent panels on each door (proud by 1.2cm for clean shadow relief, zero Z-fighting!)
+        add_box(f"WardrobePanelTop_{s_idx}", (door_w - 0.09, 0.008, 0.88), (dx, front_y - 0.013, door_z + 0.28), mats["cream_fabric"], bevel=0.003, col=col)
+        add_box(f"WardrobePanelBot_{s_idx}", (door_w - 0.09, 0.008, 0.48), (dx, front_y - 0.013, door_z - 0.46), mats["cream_fabric"], bevel=0.003, col=col)
+        # Vertical sleek matte-black & oak bar handles near center seam
+        hx = wx + (-0.036 if s_idx == 0 else 0.036)
+        add_box(f"WardrobeHandle_{s_idx}", (0.014, 0.024, 0.22), (hx, front_y - 0.026, 1.18), mats["black_metal"], bevel=0.003, col=col)
+
+    # 6. Top Styling on Wider Wardrobe: Lush Cascading Pothos on Left + Woven Rattan Basket on Right!
+    add_plant("CabinetIvy", (0.98, 1.88, 2.242), mats, col, 0.115, 0.17, 24,
+              trails=((-0.85, -0.55, 0.92, 12), (-0.35, -0.92, 0.80, 10), (0.25, -0.95, 0.68, 9)))
+    add_box("WardrobeTopBasket", (0.36, 0.42, 0.20), (1.42, 1.98, 2.342), mats["rattan"], bevel=0.012, col=col, uv_scale=(1.5, 1.0))
 
 
 def build_armchair(col, mats):
@@ -294,52 +358,49 @@ def main():
 
     # 3. Back Wall: Non-Overlapping 4-Bar Window Frame + Glass + HK Window AC (ZERO Z-fighting!)
     # BackWall front face is at Y = 2.350.
-    # Place WindowGlass cleanly at Y = 2.326 (thickness 0.012 -> 2.320..2.332, 1.8cm clear of BackWall!)
-    add_box("WindowGlass", (0.76, 0.012, 0.52), (0.28, 2.326, 2.02), mats["window_glass"], bevel=0.0, col=col_props)
-    # 4 outer window frame bars surrounding the glass (Y = 2.318, thickness 0.045 -> 2.295..2.340, never touching glass center!)
-    add_box("WinFrameTop", (0.88, 0.045, 0.055), (0.28, 2.318, 2.305), mats["white_matte"], bevel=0.005, col=col_props)
-    add_box("WinFrameBot", (0.88, 0.045, 0.055), (0.28, 2.318, 1.735), mats["white_matte"], bevel=0.005, col=col_props)
-    add_box("WinFrameL", (0.055, 0.045, 0.52), (-0.132, 2.318, 2.02), mats["white_matte"], bevel=0.005, col=col_props)
-    add_box("WinFrameR", (0.055, 0.045, 0.52), (0.692, 2.318, 2.02), mats["white_matte"], bevel=0.005, col=col_props)
-    # HK Window AC Unit sitting cleanly forward (Y = 2.215, thickness 0.17 -> 2.130..2.300, clear of WindowGlass at 2.320!)
-    add_box("WindowAC", (0.52, 0.17, 0.37), (0.37, 2.215, 1.955), mats["white_matte"], bevel=0.012, col=col_props)
-    # Recessed intake grille + louver slats clearly proud at Y = 2.118 (zero coplanar faces!)
-    add_box("WindowACGrille", (0.31, 0.014, 0.28), (0.28, 2.120, 1.955), mats["linen_box"], bevel=0.002, col=col_props)
+    win_x = 0.08
+    add_box("WindowGlass", (0.76, 0.012, 0.52), (win_x, 2.326, 2.02), mats["window_glass"], bevel=0.0, col=col_props)
+    add_box("WinFrameTop", (0.88, 0.045, 0.055), (win_x, 2.318, 2.305), mats["white_matte"], bevel=0.005, col=col_props)
+    add_box("WinFrameBot", (0.88, 0.045, 0.055), (win_x, 2.318, 1.735), mats["white_matte"], bevel=0.005, col=col_props)
+    add_box("WinFrameL", (0.055, 0.045, 0.52), (win_x - 0.412, 2.318, 2.02), mats["white_matte"], bevel=0.005, col=col_props)
+    add_box("WinFrameR", (0.055, 0.045, 0.52), (win_x + 0.412, 2.318, 2.02), mats["white_matte"], bevel=0.005, col=col_props)
+    add_box("WindowAC", (0.52, 0.17, 0.37), (win_x + 0.09, 2.215, 1.955), mats["white_matte"], bevel=0.012, col=col_props)
+    add_box("WindowACGrille", (0.31, 0.014, 0.28), (win_x, 2.120, 1.955), mats["linen_box"], bevel=0.002, col=col_props)
     for sl in range(5):
-        add_box(f"ACLouver_{sl}", (0.29, 0.010, 0.016), (0.28, 2.108, 1.855 + sl * 0.05), mats["oak_dark"], bevel=0.001, col=col_props)
-    add_box("WindowACPanel", (0.11, 0.014, 0.28), (0.54, 2.120, 1.955), mats["linen_box"], bevel=0.002, col=col_props)
+        add_box(f"ACLouver_{sl}", (0.29, 0.010, 0.016), (win_x, 2.108, 1.855 + sl * 0.05), mats["oak_dark"], bevel=0.001, col=col_props)
+    add_box("WindowACPanel", (0.11, 0.014, 0.28), (win_x + 0.26, 2.120, 1.955), mats["linen_box"], bevel=0.002, col=col_props)
 
-    # Skadis Pegboard (cleanly proud of BackWall: Y = 2.322, thickness 0.022 -> 2.311..2.333)
-    add_box("SkadisPegboard", (0.86, 0.022, 0.56), (0.05, 2.322, 1.30), mats["pegboard"], bevel=0.005, col=col_props)
-    make_torus("HeadphoneBand", 0.088, 0.012, (0.27, 2.285, 1.33), (math.radians(90), 0, 0), mats["black_metal"], col=col_props, arc=math.pi)
-    for hx in (0.182, 0.358):
-        add_cyl("HeadphoneCup", 0.044, 0.044, 0.036, (hx, 2.285, 1.29), mats["black_metal"], (0, math.radians(90), 0), col=col_props)
-    for ex in (-0.19, -0.03):
-        make_torus("EarbudLoop", 0.046, 0.008, (ex, 2.295, 1.31), (math.radians(90), 0, 0), mats["black_metal"], col=col_props)
-    for cx in (0.22, 0.32):
-        add_cyl("PegCup", 0.032, 0.036, 0.085, (cx, 2.285, 1.12), mats["white_matte"], col=col_props)
+    # Skadis Pegboard + Studio Headphones + Coiled Earbuds + White Cups (nudged slightly left to balance wider wardrobe!)
+    peg_x = -0.16
+    add_box("SkadisPegboard", (0.86, 0.022, 0.56), (peg_x, 2.322, 1.30), mats["pegboard"], bevel=0.005, col=col_props)
+    make_torus("HeadphoneBand", 0.088, 0.012, (peg_x + 0.22, 2.280, 1.33), (math.radians(90), 0, 0), mats["black_metal"], col=col_props, arc=math.pi)
+    for hx in (peg_x + 0.132, peg_x + 0.308):
+        add_cyl("HeadphoneCup", 0.044, 0.044, 0.036, (hx, 2.280, 1.29), mats["black_metal"], (0, math.radians(90), 0), col=col_props)
+    for ex in (peg_x - 0.24, peg_x - 0.08):
+        make_torus("EarbudLoop", 0.046, 0.008, (ex, 2.290, 1.31), (math.radians(90), 0, 0), mats["black_metal"], col=col_props)
+    for cx in (peg_x + 0.17, peg_x + 0.27):
+        add_cyl("PegCup", 0.032, 0.036, 0.085, (cx, 2.280, 1.12), mats["white_matte"], col=col_props)
 
-    # Study Desk + Open MacBook + Mugs + Mini Plant
-    add_box("DeskTop", (1.16, 0.58, 0.038), (0.02, 1.96, 0.74), mats["oak"], bevel=0.006, col=col_props, uv_scale=(2.0, 1.0))
-    add_box("DeskDrawer", (0.62, 0.40, 0.045), (0.02, 1.94, 0.70), mats["oak_dark"], bevel=0.004, col=col_props)
-    for lx in (-0.53, 0.57):
+    # Study Desk + Open MacBook + Mugs + Flicker-Free Mini Plant on Saucer
+    desk_x = -0.18
+    add_box("DeskTop", (1.12, 0.58, 0.038), (desk_x, 1.96, 0.74), mats["oak"], bevel=0.006, col=col_props, uv_scale=(2.0, 1.0))
+    add_box("DeskDrawer", (0.60, 0.40, 0.045), (desk_x, 1.94, 0.70), mats["oak_dark"], bevel=0.004, col=col_props)
+    for lx in (desk_x - 0.53, desk_x + 0.53):
         for ly in (1.70, 2.22):
             add_box("DeskLeg", (0.032, 0.032, 0.72), (lx, ly, 0.36), mats["black_metal"], bevel=0.003, col=col_props)
         add_box("DeskBar", (0.024, 0.52, 0.024), (lx, 1.96, 0.18), mats["black_metal"], bevel=0.002, col=col_props)
 
-    add_box("LaptopBase", (0.35, 0.24, 0.012), (0.02, 1.96, 0.766), mats["laptop_metal"], bevel=0.004, col=col_props)
-    add_box("LaptopKeys", (0.30, 0.12, 0.006), (0.02, 1.98, 0.776), mats["black_metal"], bevel=0.001, col=col_props)
-    add_box("LaptopLid", (0.35, 0.010, 0.23), (0.02, 2.098, 0.885), mats["laptop_metal"], (math.radians(-13), 0, 0), bevel=0.004, col=col_props)
-    add_box("LaptopScreen", (0.324, 0.006, 0.204), (0.02, 2.084, 0.885), mats["laptop_screen"], (math.radians(-13), 0, 0), bevel=0.0, col=col_props)
-    add_cyl("DeskMugL", 0.034, 0.036, 0.082, (-0.34, 1.90, 0.80), mats["oak_dark"], col=col_props)
-    add_cyl("DeskMugR", 0.030, 0.034, 0.075, (0.30, 1.88, 0.798), mats["mug"], col=col_props)
-    add_plant("DeskMiniPlant", (0.45, 1.94, 0.76), mats, col_props, 0.044, 0.07, 10)
+    add_box("LaptopBase", (0.35, 0.24, 0.012), (desk_x, 1.96, 0.766), mats["laptop_metal"], bevel=0.004, col=col_props)
+    add_box("LaptopKeys", (0.30, 0.12, 0.006), (desk_x, 1.98, 0.776), mats["black_metal"], bevel=0.001, col=col_props)
+    add_box("LaptopLid", (0.35, 0.010, 0.23), (desk_x, 2.098, 0.885), mats["laptop_metal"], (math.radians(-13), 0, 0), bevel=0.004, col=col_props)
+    add_box("LaptopScreen", (0.324, 0.006, 0.204), (desk_x, 2.084, 0.885), mats["laptop_screen"], (math.radians(-13), 0, 0), bevel=0.0, col=col_props)
+    add_cyl("DeskMugL", 0.034, 0.036, 0.082, (desk_x - 0.35, 1.90, 0.802), mats["oak_dark"], col=col_props)
+    add_cyl("DeskMugR", 0.030, 0.034, 0.075, (desk_x + 0.27, 1.88, 0.799), mats["mug"], col=col_props)
+    add_plant("DeskMiniPlant", (desk_x + 0.41, 1.94, 0.761), mats, col_props, 0.044, 0.072, 11, with_saucer=True)
 
-    # Sculpted Sunburst Bass Guitar + Tall White Corner Cabinet + Big Cascading Pothos
+    # Sculpted Sunburst Bass Guitar + Detailed Wide Corner Wardrobe
     build_sculpted_bass(col_props, mats)
-    add_box("WhiteCabinet", (0.64, 0.56, 2.18), (1.42, 2.06, 1.09), mats["white_matte"], bevel=0.01, col=col_props)
-    add_plant("CabinetIvy", (1.32, 1.92, 2.18), mats, col_props, 0.115, 0.17, 24,
-              trails=((-0.9, -0.5, 0.90, 12), (-0.4, -0.9, 0.78, 10), (0.2, -0.95, 0.66, 9)))
+    build_wardrobe(col_props, mats)
 
     # 4. Right Wall Gallery (`aura.jpg`), Plush Armchair, Arched Floor Lamp, Side Table (clean non-overlapping layers)
     add_box("GalleryFrame", (0.028, 1.18, 0.78), (1.732, -0.96, 1.62), mats["oak"], bevel=0.006, col=col_props)
@@ -427,7 +488,7 @@ def main():
         export_cameras=False,
         export_lights=False,
         export_image_format="JPEG",
-        export_jpeg_quality=86,
+        export_jpeg_quality=92,
     )
     print("Exported GLB:", glb_path, "size:", os.path.getsize(glb_path))
 

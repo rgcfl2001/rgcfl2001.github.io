@@ -1,6 +1,6 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { GLTFLoader } from "../vendor/GLTFLoader.js";
-import { CAMERA_PRESETS, STUDIO_ZONES } from "./creations.js?v=20261224r9";
+import { CAMERA_PRESETS, STUDIO_ZONES } from "./creations.js?v=20261224r10";
 
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
@@ -267,7 +267,7 @@ export class StudySpace3D {
   _loadBlenderGLB() {
     const loader = new GLTFLoader();
     loader.load(
-      "./assets/models/study_space.glb?v=20261224r7",
+      "./assets/models/study_space.glb?v=20261224r10",
       (gltf) => {
         const root = gltf.scene;
         this.scene.add(root);
@@ -369,16 +369,12 @@ export class StudySpace3D {
     }
     if (chain.includes("Gallery")) {
       this.goToPreset("gallery");
-      this.onSelectZone("gallery");
     } else if (chain.includes("Laptop") || chain.includes("Desk") || chain.includes("Skadis")) {
       this.goToPreset("desk");
-      this.onSelectZone("desk");
     } else if (chain.includes("Bass") || chain.includes("Fender") || chain.includes("Headphone")) {
       this.goToPreset("music");
-      this.onSelectZone("music");
     } else if (chain.includes("Shelf") || chain.includes("Book") || chain.includes("Moon") || chain.includes("Rattan")) {
       this.goToPreset("shelf");
-      this.onSelectZone("shelf");
     }
   }
 
