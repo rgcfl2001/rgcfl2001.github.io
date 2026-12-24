@@ -3,3 +3,13 @@ node_modules/
 .env
 .env.local
 dist/
+
+# Keep raw high-res original photos & large intermediate .blend locally on Desktop
+/*.HEIC
+/*.heic
+/*.JPG
+/*.jpeg
+/*.png
+blender/*.blend
+blender/*.blend1
+blender/textures/

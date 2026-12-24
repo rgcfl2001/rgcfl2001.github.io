@@ -1,0 +1,190 @@
+/**
+ * QK & Pypy 的創作書房 — 創作與互動熱點資料庫
+ *
+ * 日後新增任何作品（畫作、音樂、文章、網頁小工具），
+ * 只需喺對應分區嘅 `items` 陣列加入一個物件即可自動顯示喺 3D 空間入面！
+ */
+
+export const CAMERA_PRESETS = [
+  {
+    id: "overview",
+    label: "全景書房",
+    pos: [-0.34, 1.38, 2.38],
+    look: [0.10, 0.90, -0.32],
+    mobilePos: [-0.22, 1.48, 2.42],
+    mobileLook: [0.06, 0.88, -0.25]
+  },
+  {
+    id: "qk-pypy",
+    label: "QK & Pypy",
+    pos: [-0.32, 1.08, 1.56],
+    look: [0.68, 0.62, 0.34],
+    mobilePos: [-0.48, 1.15, 1.78],
+    mobileLook: [0.64, 0.60, 0.34]
+  },
+  {
+    id: "gallery",
+    label: "畫廊牆",
+    pos: [-0.12, 1.58, 0.96],
+    look: [1.72, 1.56, 1.18],
+    mobilePos: [-0.35, 1.58, 0.96],
+    mobileLook: [1.72, 1.56, 1.02]
+  },
+  {
+    id: "desk",
+    label: "創作書桌",
+    pos: [0.06, 1.30, -0.62],
+    look: [0.04, 1.06, -2.10],
+    mobilePos: [0.06, 1.36, -0.35],
+    mobileLook: [0.04, 1.04, -2.10]
+  },
+  {
+    id: "music",
+    label: "音樂角落",
+    pos: [-0.18, 1.14, -0.52],
+    look: [0.78, 0.88, -2.02],
+    mobilePos: [-0.30, 1.18, -0.20],
+    mobileLook: [0.76, 0.88, -2.02]
+  },
+  {
+    id: "shelf",
+    label: "暖燈書架",
+    pos: [0.35, 1.44, 0.10],
+    look: [-1.68, 1.32, -0.15],
+    mobilePos: [0.62, 1.44, 0.25],
+    mobileLook: [-1.68, 1.32, -0.15]
+  }
+];
+
+export const STUDIO_ZONES = {
+  "qk-pypy": {
+    id: "qk-pypy",
+    preset: "qk-pypy",
+    title: "QK 與 Pypy 的暖燈角落",
+    subtitle: "關於屋主與最忠實嘅創作夥伴",
+    badge: "屋主角落",
+    anchor: [0.68, 1.04, 0.36],
+    description: "喺暖黃落地燈同編織地氈之間，呢度係 QK 同喜樂蒂牧羊犬 Pypy 每日充電、發呆同醞釀靈感嘅小天地。點擊下面按鈕，可以直接同 3D 嘅 QK 同 Pypy 互動！",
+    showInteractions: true,
+    items: [
+      {
+        title: "QK",
+        tag: "創作者",
+        date: "2026",
+        image: "./assets/qk-avatar.jpg",
+        caption: "鍾意音樂、植物、閱讀、同埋用創作記低生活入面安靜而溫暖嘅光。Grounded in warmth, guided by quiet depth."
+      },
+      {
+        title: "QK & Pypy 合照插畫",
+        tag: "陪伴日常",
+        date: "2026",
+        image: "./assets/qk-pypy-art.jpg",
+        caption: "毛茸茸嘅白圍巾加上永遠笑住望實你嘅眼神——Pypy 係書房入面最療癒嘅首席監製。"
+      },
+      {
+        title: "Pypy 近照",
+        tag: "喜樂蒂小狗",
+        date: "2026",
+        image: "./assets/pypy-photo.jpg",
+        caption: "最鍾意摸摸頭、比手手，同埋喺落地燈旁邊陪 QK 聽音樂。"
+      }
+    ]
+  },
+
+  "gallery": {
+    id: "gallery",
+    preset: "gallery",
+    title: "右牆畫廊 · 視覺創作",
+    subtitle: "畫作、影像與靜謐光影收藏",
+    badge: "視覺作品",
+    anchor: [1.66, 1.60, 0.96],
+    description: "書房右邊牆身係專屬展覽牆，會持續換展同收錄 QK 嘅繪畫、數碼創作與視覺作品。",
+    items: [
+      {
+        title: "Aura — Grounded in warmth, guided by quiet depth.",
+        tag: "首展作品",
+        date: "2026.12",
+        image: "./assets/aura.jpg",
+        caption: "深藍松綠水彩之間綻放暖金光暈，象徵紮根於溫暖之中，由寧靜深處引路。現正裱框懸掛於 3D 書房右牆。"
+      },
+      {
+        title: "下一個畫框預留位",
+        tag: "陸續上新",
+        date: "Coming Soon",
+        placeholder: true,
+        caption: "隨時放新畫作或攝影作品入嚟，只要同我講聲，就會即刻裱框掛上書房牆身。"
+      }
+    ]
+  },
+
+  "desk": {
+    id: "desk",
+    preset: "desk",
+    title: "創作書桌 · 數位與網頁實驗室",
+    subtitle: "網頁作品、小工具與奇思妙想",
+    badge: "數位創作",
+    anchor: [0.02, 1.06, -1.98],
+    description: "洞洞板同木書桌係所有數碼作品誕生嘅地方——由互動網頁、生活小工具到創意實驗，都會放喺呢部筆電入面。",
+    items: [
+      {
+        title: "QK & Pypy 3D 互動書房（本網站）",
+        tag: "3D Web Space",
+        date: "2026.12",
+        image: "./assets/room-reference.jpg",
+        caption: "以真實理想書房相片為藍本，用 Three.js 親手打造嘅溫暖植感 3D 個人創作空間，仲有 QK 同 Pypy 陪你一齊探索。"
+      },
+      {
+        title: "新網頁／小工具創作槽",
+        tag: "準備就緒",
+        date: "Waiting for Idea #1",
+        placeholder: true,
+        caption: "你想整任何互動小遊戲、靈修筆記器、音樂工具或者創意網站，之後都會直接擺上呢張書桌畀大家點開試玩。"
+      }
+    ]
+  },
+
+  "music": {
+    id: "music",
+    preset: "music",
+    title: "音樂角落 · Bass、鋼琴與耳機",
+    subtitle: "旋律紀錄、翻彈與原創音軌",
+    badge: "音樂空間",
+    anchor: [0.82, 1.05, -1.96],
+    description: "日落漸層電貝斯、Fender 音箱同洞洞板上嘅監聽耳機——所有錄音、鋼琴彈奏或貝斯片段都會收錄喺呢個角落。",
+    items: [
+      {
+        title: "音樂錄音槽已準備好",
+        tag: "Audio Ready",
+        date: "Coming Soon",
+        placeholder: true,
+        caption: "之後隨時可以將你嘅鋼琴錄音、電貝斯演奏或原創音樂放上嚟，訪客一點擊電貝斯或耳機就可以喺書房入面邊聽歌邊睇 Pypy 搖擺。"
+      }
+    ]
+  },
+
+  "shelf": {
+    id: "shelf",
+    preset: "shelf",
+    title: "暖燈書架 · 閱讀、文字與收藏",
+    subtitle: "書單、散文、靈感札記與小物",
+    badge: "文字收藏",
+    anchor: [-1.42, 1.38, -0.05],
+    description: "伴隨暖黃燈帶、月亮小夜燈同滿滿綠植嘅層架，專門收藏閱讀筆記、生活隨筆同值得留下嘅字句。",
+    items: [
+      {
+        title: "書房第一頁筆記",
+        tag: "開張小記",
+        date: "2026.12",
+        image: "./assets/qk-pypy-art.jpg",
+        caption: "「想喺呢個網頁留下我嘅創作」——由今日開始，呢間暖燈書房會一路長大，慢慢填滿屬於 QK 同 Pypy 嘅故事與作品。"
+      },
+      {
+        title: "閱讀書單與隨筆區",
+        tag: "陸續上新",
+        date: "Coming Soon",
+        placeholder: true,
+        caption: "日後每一本書評、靈感筆記或故事，都可以化作書架上一本真係撳得開嘅書。"
+      }
+    ]
+  }
+};

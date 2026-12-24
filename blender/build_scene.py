@@ -1,0 +1,426 @@
+import os
+import sys
+import math
+import bpy
+import bmesh
+from mathutils import Vector
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+SITE_DIR = os.path.dirname(SCRIPT_DIR)
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+
+from tex_gen import generate_textures, create_all_materials
+from build_avatars import build_qk_avatar, build_pypy_avatar, make_ellipsoid, make_torus
+
+
+def clear_scene():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    scene.unit_settings.system = "METRIC"
+    scene.unit_settings.scale_length = 1.0
+    world = bpy.data.worlds.new("StudyWorld")
+    scene.world = world
+    bg = world.node_tree.nodes.get("Background")
+    if bg:
+        bg.inputs["Color"].default_value = (0.24, 0.19, 0.14, 1.0)
+        bg.inputs["Strength"].default_value = 0.55
+    return scene
+
+
+def make_col(name, parent_col=None):
+    c = bpy.data.collections.new(name)
+    (parent_col or bpy.context.scene.collection).children.link(c)
+    return c
+
+
+def add_box(name, size, loc, mat, rot=(0, 0, 0), bevel=0.008, parent=None, col=None, uv_scale=(1.0, 1.0)):
+    mesh = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.scale(bm, vec=size, verts=bm.verts)
+    if bevel > 0:
+        bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, segments=2, affect="EDGES", clamp_overlap=True)
+    uv_layer = bm.loops.layers.uv.new("UVMap")
+    sx, sy, sz = size
+    for f in bm.faces:
+        n = f.normal
+        for loop in f.loops:
+            co = loop.vert.co
+            if abs(n.z) > 0.7:
+                u, v = (co.x / max(sx, 0.01) + 0.5), (co.y / max(sy, 0.01) + 0.5)
+            elif abs(n.x) > 0.7:
+                raw_u = co.y / max(sy, 0.01) + 0.5
+                u = (1.0 - raw_u) if n.x < 0 else raw_u
+                v = co.z / max(sz, 0.01) + 0.5
+            else:
+                u, v = (co.x / max(sx, 0.01) + 0.5), (co.z / max(sz, 0.01) + 0.5)
+            loop[uv_layer].uv = (u * uv_scale[0], v * uv_scale[1])
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.polygons.foreach_set("use_smooth", [bevel > 0] * len(mesh.polygons))
+    mesh.update()
+
+    obj = bpy.data.objects.new(name, mesh)
+    obj.location = loc
+    obj.rotation_euler = rot
+    if mat:
+        obj.data.materials.append(mat)
+    (col or bpy.context.scene.collection).objects.link(obj)
+    if parent:
+        obj.parent = parent
+    return obj
+
+
+def add_cyl(name, r1, r2, depth, loc, mat, rot=(0, 0, 0), segs=20, parent=None, col=None):
+    mesh = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=segs, radius1=r1, radius2=r2, depth=depth)
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
+    mesh.update()
+    obj = bpy.data.objects.new(name, mesh)
+    obj.location = loc
+    obj.rotation_euler = rot
+    if mat:
+        obj.data.materials.append(mat)
+    (col or bpy.context.scene.collection).objects.link(obj)
+    if parent:
+        obj.parent = parent
+    return obj
+
+
+def add_plant(name, loc, mats, col, pot_r=0.08, pot_h=0.12, leaves=16, trails=()):
+    grp = bpy.data.objects.new(name, None)
+    grp.location = loc
+    col.objects.link(grp)
+    add_cyl(f"{name}_Pot", pot_r * 0.76, pot_r, pot_h, (0, 0, pot_h * 0.5), mats["pot"], parent=grp, col=col)
+    add_cyl(f"{name}_Soil", pot_r * 0.88, pot_r * 0.88, 0.012, (0, 0, pot_h - 0.006), mats["soil"], parent=grp, col=col)
+    leaf_mats = [mats["leaf_dark"], mats["leaf_mid"], mats["leaf_light"]]
+    for i in range(leaves):
+        ang = (i / leaves) * math.pi * 2 + (i % 3) * 0.25
+        rad = pot_r * (0.22 + (i % 3) * 0.24)
+        lx, ly = math.cos(ang) * rad, math.sin(ang) * rad
+        lz = pot_h + 0.02 + (i % 3) * 0.026
+        make_ellipsoid(f"{name}_L{i}", (0.026, 0.042, 0.007), (lx, ly, lz),
+                       (math.radians(24 + (i % 3) * 14), 0, ang - math.pi / 2),
+                       mat=leaf_mats[i % 3], parent=grp, col=col, segs=10, rings=8)
+    for ti, (dx, dy, length, count) in enumerate(trails):
+        for k in range(1, count + 1):
+            t = k / float(count)
+            out = pot_r * 0.85 + math.sin(t * math.pi * 0.7) * 0.12
+            px = dx * out + math.sin(t * 5 + ti) * 0.022
+            py = dy * out + math.cos(t * 5 + ti) * 0.022
+            pz = pot_h - t * length
+            make_ellipsoid(f"{name}_T{ti}_{k}", (0.024, 0.038, 0.006), (px, py, pz),
+                           (math.radians(64), math.radians((k % 2) * 24 - 12), math.atan2(dy, dx)),
+                           mat=leaf_mats[(k + ti) % 3], parent=grp, col=col, segs=10, rings=8)
+    return grp
+
+
+def add_books(col, mats, start_y, count, shelf_z, seed=1):
+    palette = [
+        (0.18, 0.26, 0.36, 1), (0.86, 0.81, 0.73, 1), (0.56, 0.28, 0.20, 1),
+        (0.22, 0.35, 0.28, 1), (0.91, 0.87, 0.81, 1), (0.37, 0.32, 0.27, 1),
+        (0.78, 0.58, 0.32, 1), (0.45, 0.28, 0.22, 1), (0.27, 0.38, 0.45, 1)
+    ]
+    b_mats = []
+    for idx, rgba in enumerate(palette):
+        m = bpy.data.materials.get(f"BookMat_{idx}")
+        if not m:
+            m = bpy.data.materials.new(f"BookMat_{idx}")
+            bsdf = m.node_tree.nodes.get("Principled BSDF")
+            bsdf.inputs["Base Color"].default_value = rgba
+            bsdf.inputs["Roughness"].default_value = 0.78
+        b_mats.append(m)
+
+    cy = start_y
+    for i in range(count):
+        hv = abs(math.sin((i + 1) * 12.989 + seed * 43.12))
+        thick = 0.022 + ((hv * 17) % 1.0) * 0.022
+        bh = 0.175 + ((hv * 31) % 1.0) * 0.082
+        bd = 0.15 + ((hv * 13) % 1.0) * 0.04
+        add_box(f"Book_{seed}_{i}", (bd, thick - 0.002, bh),
+                (-1.75 + 0.08 + bd * 0.5, cy + thick * 0.5, shelf_z + 0.013 + bh * 0.5),
+                b_mats[(i + seed * 2) % len(b_mats)], bevel=0.002, col=col)
+        cy += thick
+
+
+def build_sculpted_bass(col, mats):
+    grp = bpy.data.objects.new("Zone_Music_Bass", None)
+    grp.location = (0.84, 2.02, 0.0)
+    grp.rotation_euler = (0, 0, math.radians(-14))
+    col.objects.link(grp)
+
+    # A-frame metal guitar stand
+    add_box("BassStandL", (0.02, 0.02, 0.44), (-0.13, -0.02, 0.21), mats["black_metal"], (0, math.radians(13), 0), parent=grp, col=col)
+    add_box("BassStandR", (0.02, 0.02, 0.44), (0.13, -0.02, 0.21), mats["black_metal"], (0, math.radians(-13), 0), parent=grp, col=col)
+    add_box("BassStandBack", (0.02, 0.02, 0.40), (0, 0.14, 0.19), mats["black_metal"], (math.radians(20), 0, 0), parent=grp, col=col)
+    add_box("BassStandBar", (0.30, 0.022, 0.022), (0, -0.11, 0.09), mats["black_metal"], parent=grp, col=col)
+
+    bass = bpy.data.objects.new("BassBodyRig", None)
+    bass.location = (0, -0.03, 0.12)
+    bass.rotation_euler = (math.radians(9), 0, 0)
+    bass.parent = grp
+    col.objects.link(bass)
+
+    # Sculpted contoured Fender offset bass body using smooth ellipsoids + bevels
+    make_ellipsoid("BassLowerBout", (0.165, 0.024, 0.185), (0, 0, 0.19), mat=mats["sunburst"], parent=bass, col=col, segs=26, rings=18)
+    make_ellipsoid("BassUpperHorn", (0.068, 0.022, 0.135), (-0.088, 0, 0.34), (0, math.radians(-12), 0), mat=mats["sunburst"], parent=bass, col=col)
+    make_ellipsoid("BassLowerHorn", (0.058, 0.022, 0.105), (0.088, 0, 0.31), (0, math.radians(14), 0), mat=mats["sunburst"], parent=bass, col=col)
+    # Black pickguard + pickups + chrome bridge
+    make_ellipsoid("BassPickguard", (0.095, 0.006, 0.115), (0.03, -0.023, 0.22), mat=mats["black_metal"], parent=bass, col=col)
+    add_box("BassPickup1", (0.085, 0.012, 0.022), (0, -0.026, 0.26), mats["black_metal"], bevel=0.002, parent=bass, col=col)
+    add_box("BassPickup2", (0.088, 0.012, 0.022), (0, -0.026, 0.18), mats["black_metal"], bevel=0.002, parent=bass, col=col)
+    add_box("BassBridge", (0.082, 0.012, 0.044), (0, -0.025, 0.10), mats["chrome"], bevel=0.002, parent=bass, col=col)
+    # Maple neck + rosewood fingerboard + 4 chrome strings + headstock
+    add_box("BassNeck", (0.046, 0.020, 0.62), (0, 0.002, 0.68), mats["oak"], bevel=0.004, parent=bass, col=col)
+    add_box("BassFretboard", (0.043, 0.008, 0.58), (0, -0.012, 0.67), mats["oak_dark"], bevel=0.002, parent=bass, col=col)
+    for s in range(4):
+        sx = -0.0135 + s * 0.009
+        add_cyl(f"BassStr_{s}", 0.0013, 0.0013, 0.88, (sx, -0.022, 0.54), mats["chrome"], segs=6, parent=bass, col=col)
+    add_box("BassHeadstock", (0.074, 0.018, 0.165), (0.01, 0.002, 1.05), mats["oak"], (0, math.radians(5), 0), bevel=0.005, parent=bass, col=col)
+    for p in range(4):
+        add_cyl(f"BassPeg_{p}", 0.011, 0.011, 0.018, (-0.042, 0, 1.00 + p * 0.034), mats["chrome"], (0, math.radians(90), 0), segs=10, parent=bass, col=col)
+
+
+def build_armchair(col, mats):
+    chair = bpy.data.objects.new("Armchair_Group", None)
+    chair.location = (1.06, -0.52, 0.0)
+    # Local -Y is the open front of the chair; -72 deg aims the seat front toward front-left rug & Pypy, with backrest against +X right wall!
+    chair.rotation_euler = (0, 0, math.radians(-72))
+    col.objects.link(chair)
+
+    for lx, ly in [(-0.31, -0.28), (0.31, -0.28), (-0.31, 0.28), (0.31, 0.28)]:
+        add_cyl("ChairLeg", 0.015, 0.024, 0.15, (lx, ly, 0.075), mats["black_metal"], parent=chair, col=col)
+    add_box("ChairBase", (0.78, 0.74, 0.16), (0, 0, 0.22), mats["cream_fabric"], bevel=0.035, parent=chair, col=col)
+    add_box("ChairCushion", (0.60, 0.66, 0.15), (0, -0.03, 0.35), mats["cream_fabric"], bevel=0.045, parent=chair, col=col)
+    add_box("ChairBack", (0.76, 0.19, 0.58), (0, 0.29, 0.60), mats["cream_fabric"], (math.radians(9), 0, 0), bevel=0.055, parent=chair, col=col)
+    for ax in (-0.35, 0.35):
+        add_box("ChairArm", (0.15, 0.74, 0.38), (ax, -0.01, 0.44), mats["cream_fabric"], bevel=0.055, parent=chair, col=col)
+    # Sculpted botanical throw pillow
+    make_ellipsoid("ChairPillow", (0.17, 0.068, 0.16), (0.15, 0.14, 0.55),
+                   (math.radians(14), math.radians(-8), math.radians(20)), mat=mats["pillow"], parent=chair, col=col)
+    # Soft draped knitted throw blanket over front armrest
+    add_box("ThrowTop", (0.20, 0.44, 0.05), (-0.35, -0.06, 0.64), mats["knit"], (0, math.radians(-6), 0), bevel=0.022, parent=chair, col=col)
+    add_box("ThrowSide", (0.05, 0.42, 0.46), (-0.43, -0.06, 0.42), mats["knit"], (0, math.radians(4), 0), bevel=0.022, parent=chair, col=col)
+
+
+def aim_at(obj, target):
+    direction = Vector(target) - obj.location
+    obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+
+
+def main():
+    scene = clear_scene()
+    tex_paths = generate_textures(os.path.join(SCRIPT_DIR, "textures"))
+    mats = create_all_materials(SITE_DIR, tex_paths)
+
+    col_env = make_col("Environment")
+    col_props = make_col("FurnitureAndProps")
+    col_avatars = make_col("Avatars")
+    col_lights = make_col("LightingAndCamera")
+
+    # 1. Room Architectural Shell (3.50m W x 4.80m D x 2.88m H)
+    # Note: No front wall behind camera so renders & 3D views stay bright and unobstructed; side/back walls frame everything!
+    add_box("Floor", (3.56, 4.86, 0.04), (0, -0.05, -0.02), mats["floor"], bevel=0.0, col=col_env, uv_scale=(5.0, 6.0))
+    add_box("Ceiling", (3.56, 4.86, 0.04), (0, -0.05, 2.90), mats["ceiling"], bevel=0.0, col=col_env)
+    add_box("BackWall", (3.56, 0.06, 2.92), (0, 2.38, 1.44), mats["wall"], bevel=0.0, col=col_env)
+    add_box("LeftWall", (0.06, 4.86, 2.92), (-1.78, -0.05, 1.44), mats["wall"], bevel=0.0, col=col_env)
+    add_box("RightWall", (0.06, 4.86, 2.92), (1.78, -0.05, 1.44), mats["wall"], bevel=0.0, col=col_env)
+    add_box("FrontWall", (3.56, 0.06, 2.92), (0, -2.48, 1.44), mats["wall"], bevel=0.0, col=col_env)
+    # Back ceiling soffit beam + baseboards
+    add_box("SoffitBeam", (3.50, 0.32, 0.34), (0, 2.19, 2.71), mats["wall"], bevel=0.008, col=col_env)
+    add_box("BaseboardBack", (3.50, 0.018, 0.08), (0, 2.34, 0.04), mats["white_matte"], bevel=0.003, col=col_env)
+    add_box("BaseboardLeft", (0.018, 4.80, 0.08), (-1.74, -0.05, 0.04), mats["white_matte"], bevel=0.003, col=col_env)
+    add_box("BaseboardRight", (0.018, 4.80, 0.08), (1.74, -0.05, 0.04), mats["white_matte"], bevel=0.003, col=col_env)
+
+    # 2. Left Wall Shelving System + Warm Under-Shelf LEDs (Y = -1.18 .. +1.48)
+    for ty in (-1.10, -0.26, 0.58, 1.42):
+        add_box("ShelfTrack", (0.022, 0.032, 2.38), (-1.738, ty, 1.28), mats["white_metal"], bevel=0.003, col=col_props)
+
+    for sz in (2.20, 1.78, 1.36, 0.94):
+        add_box(f"OakShelf_{sz:.2f}", (0.34, 2.66, 0.026), (-1.58, 0.15, sz), mats["oak"], bevel=0.005, col=col_props, uv_scale=(1.0, 3.0))
+        add_box(f"ShelfLED_{sz:.2f}", (0.016, 2.58, 0.008), (-1.45, 0.15, sz - 0.016), mats["shelf_led"], bevel=0.002, col=col_props)
+
+    # Top Shelf (Z=2.20): 4 White Storage Boxes + Cascading Pothos
+    for i in range(4):
+        by = 1.16 - i * 0.62
+        add_box(f"TopBox_{i}", (0.30, 0.54, 0.25), (-1.58, by, 2.338), mats["white_matte"], bevel=0.015, col=col_props)
+        add_box(f"TopBoxHandle_{i}", (0.012, 0.11, 0.032), (-1.428, by, 2.40), mats["linen_box"], bevel=0.005, col=col_props)
+    add_plant("TopIvy", (-1.56, -1.06, 2.213), mats, col_props, 0.09, 0.14, 20,
+              trails=((1, -0.3, 0.92, 12), (0.85, 0.4, 0.62, 8), (1, -0.1, 1.10, 14)))
+
+    # Shelf 2 (Z=1.78): Trailing plants + Book row
+    add_plant("S2PlantL", (-1.56, -0.82, 1.793), mats, col_props, 0.078, 0.12, 14, trails=((1, -0.1, 0.52, 8),))
+    add_books(col_props, mats, -0.52, 22, 1.78, seed=2)
+    add_plant("S2PlantR", (-1.56, 1.24, 1.793), mats, col_props, 0.075, 0.11, 14, trails=((1, 0.2, 0.44, 7),))
+
+    # Shelf 3 (Z=1.36): Potted plant + Glowing Moon Orb Lamp + Golden Dog Figurine + Books
+    add_plant("S3Plant", (-1.56, -0.92, 1.373), mats, col_props, 0.075, 0.12, 16)
+    add_cyl("MoonBase", 0.046, 0.040, 0.022, (-1.54, -0.44, 1.384), mats["oak"], col=col_props)
+    make_ellipsoid("MoonOrbLamp", (0.068, 0.068, 0.068), (-1.54, -0.44, 1.455), mat=mats["moon_lamp"], col=col_props)
+    make_ellipsoid("DogFigBody", (0.026, 0.032, 0.048), (-1.54, -0.22, 1.425), mat=mats["gold_fig"], col=col_props)
+    make_ellipsoid("DogFigHead", (0.024, 0.028, 0.026), (-1.53, -0.22, 1.482), mat=mats["gold_fig"], col=col_props)
+    add_books(col_props, mats, -0.04, 24, 1.36, seed=5)
+
+    # Shelf 4 (Z=0.94): Plant + Mountain Painting + QK & Pypy Framed Illustration + Books + Plant
+    add_plant("S4PlantL", (-1.55, -0.96, 0.953), mats, col_props, 0.082, 0.13, 18)
+    add_box("ShelfMtnFrame", (0.022, 0.36, 0.28), (-1.60, -0.50, 1.10), mats["oak"], (0, math.radians(-8), 0), bevel=0.004, col=col_props)
+    add_box("ShelfMtnArt", (0.006, 0.30, 0.22), (-1.588, -0.50, 1.10), mats["shelf_painting"], (0, math.radians(-8), 0), bevel=0.0, col=col_props)
+    add_box("ShelfQkFrame", (0.018, 0.17, 0.19), (-1.56, -0.16, 1.055), mats["oak_dark"], (0, math.radians(-8), math.radians(-12)), bevel=0.003, col=col_props)
+    add_box("ShelfQkArt", (0.006, 0.135, 0.155), (-1.548, -0.16, 1.055), mats["qk_pypy_art"], (0, math.radians(-8), math.radians(-12)), bevel=0.0, col=col_props)
+    add_plant("S4PlantMid", (-1.55, 0.14, 0.953), mats, col_props, 0.065, 0.11, 14)
+    add_books(col_props, mats, 0.38, 14, 0.94, seed=9)
+    add_plant("S4PlantR", (-1.55, 1.26, 0.953), mats, col_props, 0.074, 0.12, 15)
+
+    # Lower Tiers (Z=0.62 & Z=0.34): Woven Rattan Baskets + Bottom Linen Boxes + Fender Bass Amp!
+    for r_idx, bz_lvl in enumerate((0.62, 0.34)):
+        rw = 2.38 if r_idx == 0 else 1.88
+        rcy = 0.02 if r_idx == 0 else -0.22
+        add_box(f"BasketShelf_{r_idx}", (0.34, rw, 0.022), (-1.58, rcy, bz_lvl), mats["oak"], bevel=0.004, col=col_props)
+        nb = 4 if r_idx == 0 else 3
+        for b in range(nb):
+            add_box(f"RattanBasket_{r_idx}_{b}", (0.32, 0.50, 0.21), (-1.56, -0.88 + b * 0.56, bz_lvl + 0.116),
+                    mats["rattan"], bevel=0.012, col=col_props, uv_scale=(1.5, 1.0))
+
+    for i in range(3):
+        add_box(f"FloorLinenBox_{i}", (0.32, 0.50, 0.26), (-1.56, -0.86 + i * 0.55, 0.13), mats["linen_box"], bevel=0.01, col=col_props)
+
+    # Black Fender Bass Amplifier under right end of shelf
+    add_box("FenderAmpBox", (0.29, 0.44, 0.54), (-1.46, 1.08, 0.27), mats["amp_tolex"], bevel=0.018, col=col_props)
+    add_box("FenderAmpGrille", (0.01, 0.38, 0.40), (-1.312, 1.08, 0.24), mats["amp_grille"], bevel=0.002, col=col_props)
+    add_box("FenderAmpPanel", (0.012, 0.38, 0.052), (-1.312, 1.08, 0.485), mats["chrome"], bevel=0.002, col=col_props)
+
+    # 3. Back Wall: Window + HK Window AC + Skadis Pegboard + Study Desk + MacBook + Bass + Cabinet
+    add_box("WindowFrame", (0.86, 0.06, 0.62), (0.28, 2.33, 2.02), mats["white_matte"], bevel=0.006, col=col_props)
+    add_box("WindowGlass", (0.76, 0.02, 0.52), (0.28, 2.31, 2.02), mats["window_glass"], bevel=0.0, col=col_props)
+    add_box("WindowAC", (0.54, 0.18, 0.38), (0.36, 2.24, 1.96), mats["white_matte"], bevel=0.012, col=col_props)
+    add_box("WindowACVent", (0.32, 0.02, 0.28), (0.28, 2.145, 1.96), mats["linen_box"], bevel=0.003, col=col_props)
+
+    # Skadis Pegboard + Studio Headphones + Coiled Earbuds + White Cups
+    add_box("SkadisPegboard", (0.86, 0.022, 0.56), (0.05, 2.33, 1.30), mats["pegboard"], bevel=0.005, col=col_props)
+    make_torus("HeadphoneBand", 0.088, 0.012, (0.27, 2.285, 1.33), (math.radians(90), 0, 0), mats["black_metal"], col=col_props, arc=math.pi)
+    for hx in (0.182, 0.358):
+        add_cyl("HeadphoneCup", 0.044, 0.044, 0.036, (hx, 2.285, 1.29), mats["black_metal"], (0, math.radians(90), 0), col=col_props)
+    for ex in (-0.19, -0.03):
+        make_torus("EarbudLoop", 0.046, 0.008, (ex, 2.295, 1.31), (math.radians(90), 0, 0), mats["black_metal"], col=col_props)
+    for cx in (0.22, 0.32):
+        add_cyl("PegCup", 0.032, 0.036, 0.085, (cx, 2.285, 1.12), mats["white_matte"], col=col_props)
+
+    # Study Desk + Open MacBook + Mugs + Mini Plant
+    add_box("DeskTop", (1.16, 0.58, 0.038), (0.02, 1.96, 0.74), mats["oak"], bevel=0.006, col=col_props, uv_scale=(2.0, 1.0))
+    add_box("DeskDrawer", (0.62, 0.40, 0.045), (0.02, 1.94, 0.70), mats["oak_dark"], bevel=0.004, col=col_props)
+    for lx in (-0.53, 0.57):
+        for ly in (1.70, 2.22):
+            add_box("DeskLeg", (0.032, 0.032, 0.72), (lx, ly, 0.36), mats["black_metal"], bevel=0.003, col=col_props)
+        add_box("DeskBar", (0.024, 0.52, 0.024), (lx, 1.96, 0.18), mats["black_metal"], bevel=0.002, col=col_props)
+
+    add_box("LaptopBase", (0.35, 0.24, 0.012), (0.02, 1.96, 0.766), mats["laptop_metal"], bevel=0.004, col=col_props)
+    add_box("LaptopKeys", (0.30, 0.12, 0.004), (0.02, 1.98, 0.773), mats["black_metal"], bevel=0.001, col=col_props)
+    add_box("LaptopLid", (0.35, 0.008, 0.23), (0.02, 2.095, 0.885), mats["laptop_metal"], (math.radians(-13), 0, 0), bevel=0.004, col=col_props)
+    add_box("LaptopScreen", (0.326, 0.004, 0.206), (0.02, 2.089, 0.885), mats["laptop_screen"], (math.radians(-13), 0, 0), bevel=0.0, col=col_props)
+    add_cyl("DeskMugL", 0.034, 0.036, 0.082, (-0.34, 1.90, 0.80), mats["oak_dark"], col=col_props)
+    add_cyl("DeskMugR", 0.030, 0.034, 0.075, (0.30, 1.88, 0.798), mats["mug"], col=col_props)
+    add_plant("DeskMiniPlant", (0.45, 1.94, 0.76), mats, col_props, 0.044, 0.07, 10)
+
+    # Sculpted Sunburst Bass Guitar + Tall White Corner Cabinet + Big Cascading Pothos
+    build_sculpted_bass(col_props, mats)
+    add_box("WhiteCabinet", (0.64, 0.56, 2.18), (1.42, 2.06, 1.09), mats["white_matte"], bevel=0.01, col=col_props)
+    add_plant("CabinetIvy", (1.32, 1.92, 2.18), mats, col_props, 0.115, 0.17, 24,
+              trails=((-0.9, -0.5, 0.90, 12), (-0.4, -0.9, 0.78, 10), (0.2, -0.95, 0.66, 9)))
+
+    # 4. Right Wall Gallery (`aura.jpg`), Plush Armchair, Arched Floor Lamp, Side Table
+    add_box("GalleryFrame", (0.032, 1.18, 0.78), (1.73, -0.96, 1.62), mats["oak"], bevel=0.006, col=col_props)
+    add_box("GalleryMat", (0.008, 1.10, 0.70), (1.712, -0.96, 1.62), mats["frame_mat"], bevel=0.0, col=col_props)
+    add_box("GalleryAuraArt", (0.006, 0.98, 0.60), (1.707, -0.96, 1.62), mats["aura_art"], bevel=0.0, col=col_props)
+
+    build_armchair(col_props, mats)
+
+    # Curved Matte-Black Floor Lamp
+    add_cyl("LampBase", 0.15, 0.14, 0.024, (1.48, -0.08, 0.012), mats["black_metal"], col=col_props)
+    add_cyl("LampStem", 0.012, 0.012, 1.54, (1.48, -0.08, 0.78), mats["black_metal"], col=col_props)
+    add_cyl("LampArch", 0.012, 0.012, 0.36, (1.34, -0.18, 1.58), mats["black_metal"], (math.radians(24), math.radians(-58), 0), col=col_props)
+    make_ellipsoid("LampShade", (0.155, 0.155, 0.115), (1.18, -0.28, 1.48), mat=mats["black_metal"], col=col_props)
+    make_ellipsoid("LampBulb", (0.052, 0.052, 0.042), (1.18, -0.28, 1.44), mat=mats["lamp_bulb"], col=col_props)
+
+    # Round Wooden Side Table + Coaster + Mug + Hardcover Notebook
+    add_cyl("SideTableTop", 0.24, 0.24, 0.028, (1.22, -1.32, 0.46), mats["oak"], col=col_props)
+    for i in range(3):
+        a = (i / 3.0) * math.pi * 2 + 0.4
+        add_cyl(f"SideLeg_{i}", 0.012, 0.017, 0.46, (1.22 + math.cos(a) * 0.13, -1.32 + math.sin(a) * 0.13, 0.23),
+                mats["oak"], (math.sin(a) * 0.14, -math.cos(a) * 0.14, 0), col=col_props)
+    add_cyl("SideCoaster", 0.054, 0.054, 0.008, (1.15, -1.28, 0.478), mats["oak_dark"], col=col_props)
+    add_cyl("SideMug", 0.036, 0.040, 0.086, (1.15, -1.28, 0.525), mats["mug"], col=col_props)
+    add_box("SideNotebook", (0.14, 0.19, 0.024), (1.28, -1.38, 0.486), mats["black_metal"], (0, 0, 0.22), bevel=0.003, col=col_props)
+
+    # 5. Center Woven Jute Rug & Foreground Knitted Pouf
+    add_box("JuteRug", (1.52, 2.38, 0.014), (-0.12, -0.48, 0.007), mats["jute"], bevel=0.005, col=col_props, uv_scale=(3.0, 4.0))
+    make_ellipsoid("KnittedPouf", (0.31, 0.31, 0.185), (-1.18, -1.56, 0.175), mat=mats["knit"], col=col_props, segs=24, rings=16)
+
+    # 6. Build QK & Pypy Stylized 3D Avatars!
+    build_qk_avatar(mats, col_avatars)
+    build_pypy_avatar(mats, col_avatars)
+
+    # 7. Warm Cycles Interior Lighting + Hero Camera (for Blender Render Verification!)
+    def add_pt_light(name, loc, energy, color, radius=0.18):
+        ld = bpy.data.lights.new(name=name, type="POINT")
+        ld.energy = energy
+        ld.color = color
+        ld.shadow_soft_size = radius
+        lo = bpy.data.objects.new(name, ld)
+        lo.location = loc
+        col_lights.objects.link(lo)
+
+    add_pt_light("FloorLampLight", (1.14, -0.30, 1.34), 85.0, (1.0, 0.74, 0.42), 0.16)
+    add_pt_light("ShelfWarmGlow1", (-1.30, -0.55, 1.65), 62.0, (1.0, 0.68, 0.34), 0.32)
+    add_pt_light("ShelfWarmGlow2", (-1.30, 0.65, 1.35), 56.0, (1.0, 0.68, 0.34), 0.32)
+    add_pt_light("CeilingWarmFill", (0.0, -0.25, 2.62), 34.0, (1.0, 0.86, 0.70), 0.85)
+    add_pt_light("WindowDayFill", (0.28, 1.95, 2.02), 20.0, (0.85, 0.92, 1.0), 0.40)
+
+    cam_data = bpy.data.cameras.new("StudyHeroCam")
+    cam_data.lens = 24.0
+    cam_data.clip_start = 0.05
+    cam_data.clip_end = 100.0
+    cam_obj = bpy.data.objects.new("StudyHeroCam", cam_data)
+    cam_obj.location = (-0.30, -2.26, 1.44)
+    aim_at(cam_obj, (0.06, 0.35, 1.06))
+    col_lights.objects.link(cam_obj)
+    scene.camera = cam_obj
+
+    # Secondary close-up camera on QK & Pypy interacting!
+    cam2_data = bpy.data.cameras.new("AvatarsCloseCam")
+    cam2_data.lens = 34.0
+    cam2_obj = bpy.data.objects.new("AvatarsCloseCam", cam2_data)
+    cam2_obj.location = (-0.38, -1.78, 1.08)
+    aim_at(cam2_obj, (0.64, -0.58, 0.64))
+    col_lights.objects.link(cam2_obj)
+
+    scene.view_settings.view_transform = "AgX"
+    scene.view_settings.look = "AgX - Medium High Contrast"
+
+    # Pack images & save portable .blend
+    bpy.ops.file.pack_all()
+    blend_path = os.path.join(SCRIPT_DIR, "qk_pypy_study.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend_path)
+    print("Saved .blend:", blend_path)
+
+    # Export clean GLB (meshes + materials + articulated avatar hierarchy, excluding Blender lights/cameras)
+    glb_path = os.path.join(SITE_DIR, "assets", "models", "study_space.glb")
+    os.makedirs(os.path.dirname(glb_path), exist_ok=True)
+    bpy.ops.export_scene.gltf(
+        filepath=glb_path,
+        export_format="GLB",
+        export_yup=True,
+        export_apply=True,
+        export_cameras=False,
+        export_lights=False,
+        export_image_format="JPEG",
+        export_jpeg_quality=86,
+    )
+    print("Exported GLB:", glb_path, "size:", os.path.getsize(glb_path))
+
+
+if __name__ == "__main__":
+    main()

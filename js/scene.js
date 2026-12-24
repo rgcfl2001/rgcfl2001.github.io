@@ -1,0 +1,540 @@
+import * as THREE from "../vendor/three.module.min.js";
+import { GLTFLoader } from "../vendor/GLTFLoader.js";
+import { CAMERA_PRESETS, STUDIO_ZONES } from "./creations.js";
+
+const X_AXIS = new THREE.Vector3(1, 0, 0);
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
+const Z_AXIS = new THREE.Vector3(0, 0, 1);
+
+function getIdealFov() {
+  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  if (aspect < 0.85) return 60;
+  if (aspect < 1.25) return 54;
+  return 49;
+}
+
+function isPortrait() {
+  return window.innerWidth / Math.max(1, window.innerHeight) < 0.85;
+}
+
+export class StudySpace3D {
+  constructor({ container, hotspotLayer, emoteLayer, onSelectZone, onInteractModeChange, onLoaded }) {
+    this.container = container;
+    this.hotspotLayer = hotspotLayer;
+    this.emoteLayer = emoteLayer;
+    this.onSelectZone = onSelectZone;
+    this.onInteractModeChange = onInteractModeChange;
+    this.onLoaded = onLoaded;
+
+    this.interactMode = "pet";
+    this.lightingMode = "evening";
+    this.hotspotsVisible = true;
+    this.rig = {};
+    this.clickableMeshes = [];
+    this.hotspotEls = [];
+    this.lastEmoteTime = 0;
+
+    this._initRenderer();
+    this._initLights();
+    this._initDustMotes();
+    this._initCameraControls();
+    this._initHotspots();
+    this._loadBlenderGLB();
+
+    this.clock = new THREE.Clock();
+    this._animate = this._animate.bind(this);
+    requestAnimationFrame(this._animate);
+  }
+
+  _initRenderer() {
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x231b15);
+    this.scene.fog = new THREE.FogExp2(0x261d16, 0.035);
+
+    this.camera = new THREE.PerspectiveCamera(
+      getIdealFov(),
+      window.innerWidth / window.innerHeight,
+      0.06,
+      40
+    );
+
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.container.appendChild(this.renderer.domElement);
+
+    window.addEventListener("resize", () => {
+      this.camera.fov = getIdealFov();
+      this.camera.aspect = window.innerWidth / window.innerHeight;
+      this.camera.updateProjectionMatrix();
+      this.renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  }
+
+  _initLights() {
+    this.hemiLight = new THREE.HemisphereLight(0xffe9cc, 0x6b533e, 0.95);
+    this.scene.add(this.hemiLight);
+
+    // Arched floor lamp warm pool over armchair, QK & Pypy
+    this.floorLamp = new THREE.PointLight(0xffbd70, 2.4, 4.8, 1.5);
+    this.floorLamp.position.set(1.14, 1.35, 0.30);
+    this.floorLamp.castShadow = true;
+    this.floorLamp.shadow.bias = -0.0008;
+    this.floorLamp.shadow.mapSize.set(1024, 1024);
+    this.scene.add(this.floorLamp);
+
+    // Left wall under-shelf warm amber LED glow
+    this.shelfLightA = new THREE.PointLight(0xffa952, 1.55, 3.8, 1.5);
+    this.shelfLightA.position.set(-1.25, 1.65, 0.45);
+    this.scene.add(this.shelfLightA);
+
+    this.shelfLightB = new THREE.PointLight(0xffa952, 1.45, 3.8, 1.5);
+    this.shelfLightB.position.set(-1.25, 1.25, -0.65);
+    this.scene.add(this.shelfLightB);
+
+    // Soft ceiling fill
+    this.ceilingFill = new THREE.PointLight(0xffe4c4, 1.1, 6.5, 1.4);
+    this.ceilingFill.position.set(0.0, 2.55, 0.25);
+    this.scene.add(this.ceilingFill);
+
+    // Back window daylight fill (boosted in Morning mode!)
+    this.windowLight = new THREE.DirectionalLight(0xdceeff, 0.42);
+    this.windowLight.position.set(0.45, 2.25, -2.1);
+    this.windowLight.target.position.set(-0.2, 0.5, 0.4);
+    this.scene.add(this.windowLight);
+    this.scene.add(this.windowLight.target);
+  }
+
+  setLightingMode(mode) {
+    this.lightingMode = mode;
+    if (mode === "morning") {
+      this.hemiLight.color.setHex(0xf4f7ff);
+      this.hemiLight.intensity = 1.45;
+      this.windowLight.intensity = 1.55;
+      this.floorLamp.intensity = 1.15;
+      this.shelfLightA.intensity = 0.95;
+      this.shelfLightB.intensity = 0.90;
+      this.ceilingFill.intensity = 1.35;
+      this.scene.fog.color.setHex(0xd9cfc2);
+      this.scene.fog.density = 0.018;
+      this.renderer.toneMappingExposure = 1.14;
+    } else {
+      this.hemiLight.color.setHex(0xffe9cc);
+      this.hemiLight.intensity = 0.95;
+      this.windowLight.intensity = 0.42;
+      this.floorLamp.intensity = 2.4;
+      this.shelfLightA.intensity = 1.55;
+      this.shelfLightB.intensity = 1.45;
+      this.ceilingFill.intensity = 1.1;
+      this.scene.fog.color.setHex(0x261d16);
+      this.scene.fog.density = 0.035;
+      this.renderer.toneMappingExposure = 1.08;
+    }
+  }
+
+  _initDustMotes() {
+    const count = 55;
+    const pos = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      pos[i * 3] = (Math.random() - 0.5) * 2.8;
+      pos[i * 3 + 1] = 0.3 + Math.random() * 2.2;
+      pos[i * 3 + 2] = (Math.random() - 0.5) * 3.8;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({
+      color: 0xffd79c,
+      size: 0.018,
+      transparent: true,
+      opacity: 0.45,
+      depthWrite: false
+    });
+    this.dust = new THREE.Points(geo, mat);
+    this.scene.add(this.dust);
+  }
+
+  _initCameraControls() {
+    const first = CAMERA_PRESETS[0];
+    const p = isPortrait() && first.mobilePos ? first.mobilePos : first.pos;
+    const l = isPortrait() && first.mobileLook ? first.mobileLook : first.look;
+
+    this.camTarget = new THREE.Vector3(...l);
+    this.camPos = new THREE.Vector3(...p);
+    this.camera.position.copy(this.camPos);
+    this.camera.lookAt(this.camTarget);
+
+    // Spherical orbit offsets relative to camTarget
+    this.spherical = new THREE.Spherical().setFromVector3(this.camPos.clone().sub(this.camTarget));
+    this.desiredSpherical = this.spherical.clone();
+    this.desiredTarget = this.camTarget.clone();
+    this.transition = null;
+
+    let isDown = false;
+    let downX = 0, downY = 0, prevX = 0, prevY = 0, moved = 0;
+    const el = this.renderer.domElement;
+
+    el.addEventListener("pointerdown", (e) => {
+      isDown = true;
+      downX = prevX = e.clientX;
+      downY = prevY = e.clientY;
+      moved = 0;
+      this.transition = null;
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!isDown) return;
+      const dx = e.clientX - prevX;
+      const dy = e.clientY - prevY;
+      prevX = e.clientX;
+      prevY = e.clientY;
+      moved += Math.hypot(dx, dy);
+
+      this.desiredSpherical.theta -= dx * 0.0042;
+      this.desiredSpherical.phi = THREE.MathUtils.clamp(
+        this.desiredSpherical.phi - dy * 0.0034,
+        0.45,
+        Math.PI * 0.56
+      );
+    });
+
+    window.addEventListener("pointerup", (e) => {
+      if (!isDown) return;
+      isDown = false;
+      if (moved < 6) {
+        this._handleCanvasClick(e.clientX, e.clientY);
+      }
+    });
+
+    el.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      this.transition = null;
+      this.desiredSpherical.radius = THREE.MathUtils.clamp(
+        this.desiredSpherical.radius + e.deltaY * 0.0018,
+        0.95,
+        3.35
+      );
+    }, { passive: false });
+  }
+
+  goToPreset(presetId) {
+    const preset = CAMERA_PRESETS.find((c) => c.id === presetId) || CAMERA_PRESETS[0];
+    const pArr = isPortrait() && preset.mobilePos ? preset.mobilePos : preset.pos;
+    const lArr = isPortrait() && preset.mobileLook ? preset.mobileLook : preset.look;
+    this.transition = {
+      startPos: this.camera.position.clone(),
+      startLook: this.camTarget.clone(),
+      endPos: new THREE.Vector3(...pArr),
+      endLook: new THREE.Vector3(...lArr),
+      t: 0,
+      duration: 0.95
+    };
+  }
+
+  _clampInsideRoom(vec) {
+    vec.x = THREE.MathUtils.clamp(vec.x, -1.52, 1.52);
+    vec.y = THREE.MathUtils.clamp(vec.y, 0.42, 2.55);
+    vec.z = THREE.MathUtils.clamp(vec.z, -2.05, 2.34);
+    return vec;
+  }
+
+  _initHotspots() {
+    Object.values(STUDIO_ZONES).forEach((zone) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "hotspot";
+      btn.innerHTML = `<span class="hotspot-dot"></span><span>${zone.badge}</span>`;
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.goToPreset(zone.preset);
+        this.onSelectZone(zone.id);
+      });
+      this.hotspotLayer.appendChild(btn);
+      this.hotspotEls.push({ el: btn, pos: new THREE.Vector3(...zone.anchor), id: zone.id });
+    });
+  }
+
+  setHotspotsVisible(visible) {
+    this.hotspotsVisible = visible;
+    this.hotspotLayer.style.display = visible ? "block" : "none";
+  }
+
+  _loadBlenderGLB() {
+    const loader = new GLTFLoader();
+    loader.load(
+      "./assets/models/study_space.glb",
+      (gltf) => {
+        const root = gltf.scene;
+        this.scene.add(root);
+
+        const rigNames = [
+          "QK_Root", "QK_Torso", "QK_Head", "QK_RightArm", "QK_RightForearm",
+          "QK_LeftArm", "QK_LeftForearm", "QK_Eye_L", "QK_Eye_R",
+          "Pypy_Root", "Pypy_Body", "Pypy_Head", "Pypy_Tail",
+          "Pypy_PawR", "Pypy_PawL", "Pypy_EarL", "Pypy_EarR",
+          "Pypy_Tongue", "Pypy_Eye_L", "Pypy_Eye_R"
+        ];
+
+        root.traverse((obj) => {
+          if (rigNames.includes(obj.name)) {
+            this.rig[obj.name] = {
+              node: obj,
+              restQuat: obj.quaternion.clone(),
+              restPos: obj.position.clone(),
+              restScale: obj.scale.clone()
+            };
+          }
+          if (obj.isMesh) {
+            const isRoomShell = ["Floor", "Ceiling", "BackWall", "LeftWall", "RightWall", "FrontWall"].includes(obj.name);
+            obj.castShadow = !isRoomShell;
+            obj.receiveShadow = true;
+            if (!isRoomShell) {
+              this.clickableMeshes.push(obj);
+            }
+          }
+        });
+
+        if (this.onLoaded) this.onLoaded();
+      },
+      undefined,
+      (err) => {
+        console.error("Failed to load study_space.glb:", err);
+        if (this.onLoaded) this.onLoaded();
+      }
+    );
+  }
+
+  _applyRigDelta(name, rx = 0, ry = 0, rz = 0) {
+    const item = this.rig[name];
+    if (!item) return;
+    const q = item.restQuat.clone();
+    if (rx) q.multiply(new THREE.Quaternion().setFromAxisAngle(X_AXIS, rx));
+    if (ry) q.multiply(new THREE.Quaternion().setFromAxisAngle(Y_AXIS, ry));
+    if (rz) q.multiply(new THREE.Quaternion().setFromAxisAngle(Z_AXIS, rz));
+    item.node.quaternion.copy(q);
+  }
+
+  setInteractionMode(mode, emitEmote = true) {
+    this.interactMode = mode;
+    if (emitEmote) {
+      const symbol = mode === "music" ? "♪" : mode === "paw" ? "🐾" : "♥";
+      this._spawnEmote(symbol);
+    }
+    if (this.onInteractModeChange) this.onInteractModeChange(mode);
+  }
+
+  _spawnEmote(symbol = "♥") {
+    const worldPt = new THREE.Vector3(0.54, 0.78, 0.24);
+    const ndc = worldPt.project(this.camera);
+    if (ndc.z > 1) return;
+    const x = (ndc.x * 0.5 + 0.5) * window.innerWidth + (Math.random() - 0.5) * 34;
+    const y = (-ndc.y * 0.5 + 0.5) * window.innerHeight - 10;
+    const span = document.createElement("span");
+    span.className = "emote";
+    span.textContent = symbol;
+    span.style.left = `${x}px`;
+    span.style.top = `${y}px`;
+    this.emoteLayer.appendChild(span);
+    setTimeout(() => span.remove(), 1700);
+  }
+
+  _handleCanvasClick(clientX, clientY) {
+    const mouse = new THREE.Vector2(
+      (clientX / window.innerWidth) * 2 - 1,
+      -(clientY / window.innerHeight) * 2 + 1
+    );
+    const raycaster = new THREE.Raycaster();
+    raycaster.setFromCamera(mouse, this.camera);
+    const hits = raycaster.intersectObjects(this.clickableMeshes, false);
+    if (!hits.length) return;
+
+    // Walk up hierarchy to classify clicked zone or avatar
+    let cur = hits[0].object;
+    let chain = "";
+    while (cur) {
+      chain += " " + (cur.name || "");
+      cur = cur.parent;
+    }
+
+    if (chain.includes("QK_") || chain.includes("Pypy_")) {
+      const modes = ["pet", "paw", "music", "cozy"];
+      const next = modes[(modes.indexOf(this.interactMode) + 1) % modes.length];
+      this.setInteractionMode(next, true);
+      return;
+    }
+    if (chain.includes("Gallery")) {
+      this.goToPreset("gallery");
+      this.onSelectZone("gallery");
+    } else if (chain.includes("Laptop") || chain.includes("Desk") || chain.includes("Skadis")) {
+      this.goToPreset("desk");
+      this.onSelectZone("desk");
+    } else if (chain.includes("Bass") || chain.includes("Fender") || chain.includes("Headphone")) {
+      this.goToPreset("music");
+      this.onSelectZone("music");
+    } else if (chain.includes("Shelf") || chain.includes("Book") || chain.includes("Moon") || chain.includes("Rattan")) {
+      this.goToPreset("shelf");
+      this.onSelectZone("shelf");
+    }
+  }
+
+  _updateAvatars(t) {
+    if (!this.rig.QK_Torso) return;
+
+    // Natural eye blink every ~4.2 seconds
+    const blinkCycle = t % 4.2;
+    const blinkScale = (blinkCycle > 3.95 && blinkCycle < 4.12) ? 0.14 : 1.0;
+    ["QK_Eye_L", "QK_Eye_R", "Pypy_Eye_L", "Pypy_Eye_R"].forEach((ename) => {
+      const e = this.rig[ename];
+      if (e) e.node.scale.set(e.restScale.x, e.restScale.y * blinkScale, e.restScale.z);
+    });
+
+    const breath = Math.sin(t * 1.9) * 0.025;
+    const mode = this.interactMode;
+
+    if (mode === "pet") {
+      // QK leans gently forward and strokes Pypy's head; Pypy wags happily and leans into QK's hand!
+      const stroke = Math.sin(t * 4.2);
+      this._applyRigDelta("QK_Torso", -0.14 + breath, 0, 0);
+      this._applyRigDelta("QK_Head", -0.12 + stroke * 0.03, stroke * 0.04, 0.05);
+      this._applyRigDelta("QK_RightArm", 0.34 + stroke * 0.08, 0.08, 0.10);
+      this._applyRigDelta("QK_RightForearm", 0.24 - stroke * 0.14, stroke * 0.12, 0);
+      this._applyRigDelta("QK_LeftArm", 0.04, 0, 0);
+
+      this._applyRigDelta("Pypy_Body", -0.08 + Math.sin(t * 4.2) * 0.025, 0, 0);
+      this._applyRigDelta("Pypy_Head", 0.14 + stroke * 0.05, stroke * 0.05, Math.sin(t * 2.1) * 0.09);
+      this._applyRigDelta("Pypy_Tail", 0.08, Math.sin(t * 11.5) * 0.38, 0);
+      this._applyRigDelta("Pypy_PawR", 0, 0, 0);
+      this._applyRigDelta("Pypy_EarL", -0.12, 0, 0.08);
+      this._applyRigDelta("Pypy_EarR", -0.12, 0, -0.08);
+
+      if (t - this.lastEmoteTime > 2.6) {
+        this.lastEmoteTime = t;
+        this._spawnEmote("♥");
+      }
+    } else if (mode === "paw") {
+      // QK holds out palm; Pypy lifts right white paw up into QK's hand ("比手手")!
+      const shake = Math.sin(t * 5.0);
+      this._applyRigDelta("QK_Torso", -0.10 + breath, 0, 0);
+      this._applyRigDelta("QK_Head", -0.08 + shake * 0.03, 0, -0.06);
+      this._applyRigDelta("QK_RightArm", 0.22 + shake * 0.05, 0.14, 0.05);
+      this._applyRigDelta("QK_RightForearm", 0.18 + shake * 0.08, 0, 0);
+
+      this._applyRigDelta("Pypy_Body", 0.04 + Math.abs(shake) * 0.03, 0, 0);
+      this._applyRigDelta("Pypy_Head", 0.10, 0, shake * 0.07);
+      this._applyRigDelta("Pypy_PawR", -0.78 + shake * 0.14, -0.12, 0);
+      this._applyRigDelta("Pypy_Tail", 0.12, Math.sin(t * 13.0) * 0.44, 0);
+      this._applyRigDelta("Pypy_EarL", 0.10, 0, -0.04);
+      this._applyRigDelta("Pypy_EarR", 0.10, 0, 0.04);
+
+      if (t - this.lastEmoteTime > 2.8) {
+        this.lastEmoteTime = t;
+        this._spawnEmote("🐾");
+      }
+    } else if (mode === "music") {
+      // Both sway joyfully to music rhythm!
+      const beat = Math.sin(t * 3.4);
+      const halfBeat = Math.sin(t * 1.7);
+      this._applyRigDelta("QK_Torso", breath, halfBeat * 0.06, beat * 0.06);
+      this._applyRigDelta("QK_Head", Math.abs(beat) * -0.09, halfBeat * 0.10, beat * 0.10);
+      this._applyRigDelta("QK_RightArm", 0.08 + beat * 0.08, 0, 0.05);
+      this._applyRigDelta("QK_RightForearm", 0.15 + Math.cos(t * 3.4) * 0.12, 0, 0);
+
+      this._applyRigDelta("Pypy_Body", 0, beat * 0.06, beat * 0.04);
+      this._applyRigDelta("Pypy_Head", 0.06, halfBeat * 0.08, beat * 0.20);
+      this._applyRigDelta("Pypy_PawR", 0, 0, 0);
+      this._applyRigDelta("Pypy_Tail", 0.06, Math.sin(t * 6.8) * 0.30, 0);
+      this._applyRigDelta("Pypy_EarL", Math.abs(beat) * 0.12, 0, 0);
+      this._applyRigDelta("Pypy_EarR", Math.abs(beat) * 0.12, 0, 0);
+
+      if (t - this.lastEmoteTime > 2.4) {
+        this.lastEmoteTime = t;
+        this._spawnEmote(Math.random() > 0.5 ? "♪" : "♫");
+      }
+    } else {
+      // Cozy quiet companionship
+      this._applyRigDelta("QK_Torso", breath, 0, 0);
+      this._applyRigDelta("QK_Head", Math.sin(t * 0.7) * 0.04, Math.sin(t * 0.45) * 0.09, 0);
+      this._applyRigDelta("QK_RightArm", 0.03, 0, 0);
+      this._applyRigDelta("QK_RightForearm", 0.04, 0, 0);
+
+      this._applyRigDelta("Pypy_Body", breath * 0.8, 0, 0);
+      this._applyRigDelta("Pypy_Head", 0.04 + Math.sin(t * 0.9) * 0.04, Math.cos(t * 0.55) * 0.08, Math.sin(t * 0.6) * 0.06);
+      this._applyRigDelta("Pypy_PawR", 0, 0, 0);
+      this._applyRigDelta("Pypy_Tail", 0, Math.sin(t * 4.0) * 0.18, 0);
+      this._applyRigDelta("Pypy_EarL", Math.sin(t * 1.3) > 0.92 ? 0.14 : 0, 0, 0);
+      this._applyRigDelta("Pypy_EarR", 0, 0, 0);
+    }
+  }
+
+  _updateCamera(dt) {
+    if (this.transition) {
+      this.transition.t += dt / this.transition.duration;
+      const k = Math.min(1, this.transition.t);
+      const ease = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+
+      this.camPos.lerpVectors(this.transition.startPos, this.transition.endPos, ease);
+      this.camTarget.lerpVectors(this.transition.startLook, this.transition.endLook, ease);
+      this._clampInsideRoom(this.camPos);
+
+      this.camera.position.copy(this.camPos);
+      this.camera.lookAt(this.camTarget);
+
+      if (k >= 1) {
+        this.spherical.setFromVector3(this.camPos.clone().sub(this.camTarget));
+        this.desiredSpherical.copy(this.spherical);
+        this.desiredTarget.copy(this.camTarget);
+        this.transition = null;
+      }
+    } else {
+      this.spherical.theta += (this.desiredSpherical.theta - this.spherical.theta) * 0.12;
+      this.spherical.phi += (this.desiredSpherical.phi - this.spherical.phi) * 0.12;
+      this.spherical.radius += (this.desiredSpherical.radius - this.spherical.radius) * 0.12;
+      this.camTarget.lerp(this.desiredTarget, 0.12);
+
+      const offset = new THREE.Vector3().setFromSpherical(this.spherical);
+      this.camPos.copy(this.camTarget).add(offset);
+      this._clampInsideRoom(this.camPos);
+
+      this.camera.position.copy(this.camPos);
+      this.camera.lookAt(this.camTarget);
+    }
+  }
+
+  _updateHotspotPositions() {
+    if (!this.hotspotsVisible) return;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    for (const item of this.hotspotEls) {
+      const p = item.pos.clone().project(this.camera);
+      if (p.z > 1 || p.x < -1.15 || p.x > 1.15 || p.y < -1.15 || p.y > 1.15) {
+        item.el.style.opacity = "0";
+        item.el.style.pointerEvents = "none";
+      } else {
+        item.el.style.opacity = "1";
+        item.el.style.pointerEvents = "auto";
+        item.el.style.left = `${(p.x * 0.5 + 0.5) * w}px`;
+        item.el.style.top = `${(-p.y * 0.5 + 0.5) * h}px`;
+      }
+    }
+  }
+
+  _animate() {
+    requestAnimationFrame(this._animate);
+    const dt = Math.min(this.clock.getDelta(), 0.05);
+    const elapsed = this.clock.elapsedTime;
+
+    if (this.dust) {
+      this.dust.rotation.y = elapsed * 0.018;
+      this.dust.position.y = Math.sin(elapsed * 0.4) * 0.04;
+    }
+
+    this._updateAvatars(elapsed);
+    this._updateCamera(dt);
+    this._updateHotspotPositions();
+    this.renderer.render(this.scene, this.camera);
+  }
+}

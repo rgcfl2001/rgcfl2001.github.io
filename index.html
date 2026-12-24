@@ -1,191 +1,105 @@
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>rgcfl2001 — 個人空間與創作實驗室</title>
-  <style>
-    :root {
-      --bg: #f8f7f4;
-      --surface: #ffffff;
-      --ink: #1a1a18;
-      --muted: #66655f;
-      --line: #e6e3db;
-      --accent: #2c5e4f;
-      --accent-soft: #e9f2ee;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", "Helvetica Neue", sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-      line-height: 1.7;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .wrap {
-      width: min(920px, 100% - 2.5rem);
-      margin: 0 auto;
-    }
-
-    header {
-      padding: 2rem 0 1.25rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .brand {
-      font-weight: 700;
-      font-size: 1.05rem;
-      letter-spacing: 0.02em;
-    }
-
-    .status {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.45rem;
-      font-size: 0.85rem;
-      color: var(--accent);
-      background: var(--accent-soft);
-      padding: 0.3rem 0.75rem;
-      border-radius: 999px;
-      font-weight: 500;
-    }
-
-    .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--accent);
-    }
-
-    main {
-      flex: 1;
-      padding: 4.5rem 0 4rem;
-    }
-
-    .hero h1 {
-      font-size: clamp(2rem, 4.5vw, 3.1rem);
-      line-height: 1.2;
-      letter-spacing: -0.02em;
-      margin-bottom: 1.1rem;
-    }
-
-    .hero p {
-      font-size: 1.1rem;
-      color: var(--muted);
-      max-width: 58ch;
-    }
-
-    .grid {
-      margin-top: 3.5rem;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 1.25rem;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 1.5rem;
-      transition: transform 0.2s ease, border-color 0.2s ease;
-    }
-
-    .card:hover {
-      transform: translateY(-2px);
-      border-color: #cfc9bc;
-    }
-
-    .card-tag {
-      display: inline-block;
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: var(--accent);
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      margin-bottom: 0.6rem;
-    }
-
-    .card h2 {
-      font-size: 1.15rem;
-      margin-bottom: 0.45rem;
-    }
-
-    .card p {
-      font-size: 0.94rem;
-      color: var(--muted);
-    }
-
-    footer {
-      border-top: 1px solid var(--line);
-      padding: 1.5rem 0 2.5rem;
-      font-size: 0.88rem;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-    }
-
-    a {
-      color: var(--accent);
-      text-decoration: none;
-    }
-
-    a:hover {
-      text-decoration: underline;
-    }
-  </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>QK & Pypy 的創作書房 — rgcfl2001</title>
+  <meta name="description" content="QK 與喜樂蒂小狗 Pypy 的 3D 溫暖植感音樂閱讀室與個人創作空間。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <div class="brand">rgcfl2001</div>
-      <div class="status"><span class="dot"></span>已成功連接 GitHub Pages</div>
-    </header>
+  <!-- Full-viewport 3D Blender + Three.js Canvas -->
+  <div id="canvas-wrap" aria-label="QK 與 Pypy 的 3D 創作書房"></div>
 
-    <main>
-      <section class="hero">
-        <h1>你好，歡迎嚟到我嘅個人空間。</h1>
-        <p>呢度係我用嚟放個人網頁、小工具同各種創作實驗嘅地方。網站已經駁好自動發佈，隨時準備好放新作品上去。</p>
-      </section>
+  <!-- Projected 3D Interactive Hotspot Layer -->
+  <div id="hotspot-layer" aria-live="polite"></div>
 
-      <section class="grid" aria-label="預留區塊">
-        <article class="card">
-          <span class="card-tag">About</span>
-          <h2>關於我</h2>
-          <p>即將加入個人簡介、興趣同聯絡方式。</p>
-        </article>
+  <!-- Floating 2D Reaction Emotes (warm hearts & music notes over QK & Pypy) -->
+  <div id="emote-layer" aria-hidden="true"></div>
 
-        <article class="card">
-          <span class="card-tag">Projects</span>
-          <h2>作品與小工具</h2>
-          <p>之後一齊 build 嘅網頁應用、工具或實驗項目都會收錄喺度。</p>
-        </article>
-
-        <article class="card">
-          <span class="card-tag">Notes</span>
-          <h2>筆記與分享</h2>
-          <p>記錄日常靈感、學習心得或任何想分享嘅內容。</p>
-        </article>
-      </section>
-    </main>
-
-    <footer>
-      <span>© 2026 rgcfl2001</span>
-      <a href="https://github.com/rgcfl2001" target="_blank" rel="noopener">GitHub @rgcfl2001</a>
-    </footer>
+  <!-- Smooth Loading Curtain -->
+  <div id="loader" class="loader">
+    <div class="loader-inner">
+      <div class="loader-orb"></div>
+      <p class="loader-title">正在點亮 QK &amp; Pypy 的書房暖燈…</p>
+      <p class="loader-sub">載入 Blender 3D 空間與角色模型</p>
+    </div>
   </div>
+
+  <!-- Top Bar: Brand Identity + Subtle Scene Controls -->
+  <header class="top-bar">
+    <div class="brand-card">
+      <img src="./assets/qk-avatar.jpg" alt="QK" class="brand-avatar" />
+      <div class="brand-text">
+        <h1>QK &amp; Pypy 的創作書房</h1>
+        <p>Grounded in warmth, guided by quiet depth.</p>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button id="btn-lighting" class="icon-pill" type="button" title="切換暖夜燈光／晨光模式">
+        <span id="lighting-dot" class="mode-dot evening"></span>
+        <span id="lighting-label">暖夜書房</span>
+      </button>
+      <button id="btn-hotspots" class="icon-pill active" type="button" title="顯示或隱藏空間創作標記">
+        <span>創作標記</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Live Interaction Toast -->
+  <div id="interaction-toast" class="interaction-toast" hidden></div>
+
+  <!-- Bottom Floating Navigation & QK <-> Pypy Interaction Dock -->
+  <nav class="bottom-dock" aria-label="書房視角與互動控制">
+    <div class="interaction-bar" role="group" aria-label="QK 與 Pypy 互動動作">
+      <span class="bar-caption">互動：</span>
+      <button type="button" class="act-btn active" data-action="pet">摸摸 Pypy</button>
+      <button type="button" class="act-btn" data-action="paw">比手手</button>
+      <button type="button" class="act-btn" data-action="music">一齊聽歌</button>
+      <button type="button" class="act-btn" data-action="cozy">靜靜陪伴</button>
+    </div>
+
+    <div id="camera-bar" class="camera-bar" role="tablist" aria-label="書房角落視角"></div>
+  </nav>
+
+  <!-- Slide-over Creation Showcase Drawer -->
+  <aside id="drawer" class="drawer" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <span id="drawer-badge" class="drawer-badge">角落</span>
+        <h2 id="drawer-title">標題</h2>
+        <p id="drawer-subtitle" class="drawer-subtitle"></p>
+      </div>
+      <button id="drawer-close" class="close-btn" type="button" aria-label="關閉面板">✕</button>
+    </div>
+
+    <div class="drawer-body">
+      <p id="drawer-desc" class="drawer-desc"></p>
+
+      <div id="drawer-interact-box" class="drawer-interact-box" hidden>
+        <p class="interact-prompt">試吓同 3D 空間入面嘅 QK &amp; Pypy 互動：</p>
+        <div class="drawer-act-row">
+          <button type="button" class="act-btn" data-action="pet">摸摸 Pypy</button>
+          <button type="button" class="act-btn" data-action="paw">比手手</button>
+          <button type="button" class="act-btn" data-action="music">一齊聽歌</button>
+        </div>
+      </div>
+
+      <div id="drawer-items" class="drawer-items"></div>
+    </div>
+  </aside>
+
+  <!-- Lightbox for Viewing Full Artwork -->
+  <div id="lightbox" class="lightbox" hidden>
+    <button id="lightbox-close" class="lightbox-close" type="button" aria-label="關閉大圖">✕</button>
+    <img id="lightbox-img" src="" alt="" />
+    <p id="lightbox-caption"></p>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
 </body>
 </html>
