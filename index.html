@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>QK & Pypy 的創作書房 — rgcfl2001</title>
+  <title>QK &amp; Pypy 的創作書房 — rgcfl2001</title>
   <meta name="description" content="QK 與喜樂蒂小狗 Pypy 的 3D 溫暖植感音樂閱讀室與個人創作空間。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261224r11" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=20261224r13" />
 </head>
 <body>
   <!-- Full-viewport 3D Blender + Three.js Canvas -->
@@ -17,75 +17,76 @@
   <!-- Projected 3D Interactive Hotspot Layer -->
   <div id="hotspot-layer" aria-live="polite"></div>
 
-  <!-- Floating 2D Reaction Emotes (warm hearts & music notes over QK & Pypy) -->
+  <!-- Floating 2D Reaction Emotes -->
   <div id="emote-layer" aria-hidden="true"></div>
 
   <!-- Smooth Loading Curtain -->
   <div id="loader" class="loader">
-    <div class="loader-inner">
+    <div class="loader-card">
       <div class="loader-orb"></div>
-      <p class="loader-title">正在點亮 QK &amp; Pypy 的書房暖燈…</p>
-      <p class="loader-sub">載入 Blender 3D 空間與角色模型</p>
+      <p class="loader-title">正在點亮 QK &amp; Pypy 的書房暖燈</p>
+      <p class="loader-sub">載入 3D 空間與角色模型中…</p>
     </div>
   </div>
 
-  <!-- Top Bar: Brand Identity + Subtle Scene Controls -->
+  <!-- Top Bar: Warm Editorial Identity + Scene Toggles -->
   <header class="top-bar">
     <div class="brand-card">
-      <img src="./assets/qk-avatar.jpg" alt="QK" class="brand-avatar" />
+      <img src="./assets/qk-avatar.jpg" alt="QK 頭像" class="brand-avatar" />
       <div class="brand-text">
         <h1>QK &amp; Pypy 的創作書房</h1>
         <p>Grounded in warmth, guided by quiet depth.</p>
       </div>
     </div>
 
-    <div class="top-actions">
-      <button id="btn-lighting" class="icon-pill" type="button" title="切換暖夜燈光／晨光模式">
-        <span id="lighting-dot" class="mode-dot evening"></span>
-        <span id="lighting-label">暖夜書房</span>
+    <div class="top-actions" role="toolbar" aria-label="場景顯示設定">
+      <button id="btn-lighting" class="control-pill" type="button" aria-pressed="false" title="切換暖夜燈光或晨光模式">
+        <span id="lighting-dot" class="status-dot evening" aria-hidden="true"></span>
+        <span id="lighting-label">暖夜燈光</span>
       </button>
-      <button id="btn-hotspots" class="icon-pill active" type="button" title="顯示或隱藏空間創作標記">
-        <span>創作標記</span>
+      <button id="btn-hotspots" class="control-pill is-on" type="button" aria-pressed="true" title="顯示或隱藏空間創作標記">
+        <span>空間標記</span>
       </button>
     </div>
   </header>
 
-  <!-- Live Interaction Toast -->
-  <div id="interaction-toast" class="interaction-toast" hidden></div>
+  <!-- Live Interaction Feedback Toast -->
+  <div id="interaction-toast" class="interaction-toast" role="status" aria-live="polite" hidden></div>
 
-  <!-- Bottom Floating Navigation & QK <-> Pypy Interaction Dock -->
-  <nav class="bottom-dock" aria-label="書房視角與互動控制">
-    <div class="interaction-bar" role="group" aria-label="QK 與 Pypy 互動動作">
-      <span class="bar-caption">互動：</span>
-      <button type="button" class="act-btn active" data-action="pet">摸摸 Pypy</button>
+  <!-- Unified Bottom Dock: Single-row airy layout on desktop, touch-friendly horizontal scroll on mobile -->
+  <nav class="bottom-dock" aria-label="書房導覽與角色互動">
+    <div id="camera-bar" class="nav-capsule camera-bar" role="tablist" aria-label="書房角落視角"></div>
+
+    <div class="nav-capsule interaction-bar" role="group" aria-label="QK 與 Pypy 互動動作">
+      <span class="capsule-label">互動</span>
+      <button type="button" class="act-btn active" data-action="pet">摸摸頭</button>
       <button type="button" class="act-btn" data-action="paw">比手手</button>
-      <button type="button" class="act-btn" data-action="music">一齊聽歌</button>
-      <button type="button" class="act-btn" data-action="cozy">靜靜陪伴</button>
+      <button type="button" class="act-btn" data-action="music">聽音樂</button>
+      <button type="button" class="act-btn" data-action="cozy">靜靜陪</button>
     </div>
-
-    <div id="camera-bar" class="camera-bar" role="tablist" aria-label="書房角落視角"></div>
   </nav>
 
-  <!-- Slide-over Creation Showcase Drawer -->
-  <aside id="drawer" class="drawer" aria-hidden="true">
+  <!-- Slide-over 2D Creation Showcase Drawer (opens only when clicking 3D hotspot dots) -->
+  <aside id="drawer" class="drawer" aria-hidden="true" aria-labelledby="drawer-title">
     <div class="drawer-header">
-      <div>
-        <span id="drawer-badge" class="drawer-badge">角落</span>
+      <div class="drawer-heading-group">
+        <span id="drawer-badge" class="drawer-kicker">角落</span>
         <h2 id="drawer-title">標題</h2>
         <p id="drawer-subtitle" class="drawer-subtitle"></p>
       </div>
-      <button id="drawer-close" class="close-btn" type="button" aria-label="關閉面板">✕</button>
+      <button id="drawer-close" class="icon-close-btn" type="button" aria-label="關閉作品面板">✕</button>
     </div>
 
     <div class="drawer-body">
       <p id="drawer-desc" class="drawer-desc"></p>
 
       <div id="drawer-interact-box" class="drawer-interact-box" hidden>
-        <p class="interact-prompt">試吓同 3D 空間入面嘅 QK &amp; Pypy 互動：</p>
+        <p class="interact-prompt">點擊切換 3D 空間入面 QK 與 Pypy 嘅互動：</p>
         <div class="drawer-act-row">
-          <button type="button" class="act-btn" data-action="pet">摸摸 Pypy</button>
+          <button type="button" class="act-btn" data-action="pet">摸摸頭</button>
           <button type="button" class="act-btn" data-action="paw">比手手</button>
-          <button type="button" class="act-btn" data-action="music">一齊聽歌</button>
+          <button type="button" class="act-btn" data-action="music">聽音樂</button>
+          <button type="button" class="act-btn" data-action="cozy">靜靜陪</button>
         </div>
       </div>
 
@@ -93,13 +94,15 @@
     </div>
   </aside>
 
-  <!-- Lightbox for Viewing Full Artwork -->
-  <div id="lightbox" class="lightbox" hidden>
-    <button id="lightbox-close" class="lightbox-close" type="button" aria-label="關閉大圖">✕</button>
-    <img id="lightbox-img" src="" alt="" />
-    <p id="lightbox-caption"></p>
+  <!-- Lightbox for Full Artwork Inspection -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="作品大圖預覽" hidden>
+    <button id="lightbox-close" class="lightbox-close" type="button" aria-label="關閉大圖預覽">✕</button>
+    <figure class="lightbox-figure">
+      <img id="lightbox-img" src="" alt="" />
+      <figcaption id="lightbox-caption" class="lightbox-caption"></figcaption>
+    </figure>
   </div>
 
-  <script type="module" src="./js/app.js?v=20261224r11"></script>
+  <script type="module" src="./js/app.js?v=20261224r13"></script>
 </body>
 </html>

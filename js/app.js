@@ -1,5 +1,5 @@
-import { CAMERA_PRESETS, STUDIO_ZONES } from "./creations.js?v=20261224r11";
-import { StudySpace3D } from "./scene.js?v=20261224r11";
+import { CAMERA_PRESETS, STUDIO_ZONES } from "./creations.js?v=20261224r13";
+import { StudySpace3D } from "./scene.js?v=20261224r13";
 
 const INTERACTION_LABELS = {
   pet: "QK 正溫柔摸緊 Pypy 個頭，Pypy 開心到搖晒尾 ♥",
@@ -34,18 +34,22 @@ document.addEventListener("DOMContentLoaded", () => {
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       toastEl.hidden = true;
-    }, 3400);
+    }, 3200);
   }
 
   function setActivePresetBtn(presetId) {
     document.querySelectorAll(".cam-btn").forEach((b) => {
-      b.classList.toggle("active", b.dataset.preset === presetId);
+      const isAct = b.dataset.preset === presetId;
+      b.classList.toggle("active", isAct);
+      b.setAttribute("aria-selected", isAct ? "true" : "false");
     });
   }
 
   function syncInteractionButtons(mode) {
     document.querySelectorAll(".act-btn").forEach((b) => {
-      b.classList.toggle("active", b.dataset.action === mode);
+      const isAct = b.dataset.action === mode;
+      b.classList.toggle("active", isAct);
+      b.setAttribute("aria-pressed", isAct ? "true" : "false");
     });
   }
 
@@ -56,11 +60,13 @@ document.addEventListener("DOMContentLoaded", () => {
     lightboxEl.hidden = false;
   }
 
-  lightboxClose.addEventListener("click", () => {
+  function closeLightbox() {
     lightboxEl.hidden = true;
-  });
+  }
+
+  lightboxClose.addEventListener("click", closeLightbox);
   lightboxEl.addEventListener("click", (e) => {
-    if (e.target === lightboxEl) lightboxEl.hidden = true;
+    if (e.target === lightboxEl) closeLightbox();
   });
 
   function openZoneDrawer(zoneId) {
@@ -108,16 +114,30 @@ document.addEventListener("DOMContentLoaded", () => {
 
     drawerEl.classList.add("open");
     drawerEl.setAttribute("aria-hidden", "false");
+    document.body.classList.add("drawer-open");
+    syncInteractionButtons(space.interactMode);
   }
 
   function closeDrawer() {
     drawerEl.classList.remove("open");
     drawerEl.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("drawer-open");
   }
 
   drawerClose.addEventListener("click", closeDrawer);
 
-  // Initialize 3D Scene powered by Blender GLB!
+  // Keyboard accessibility: Esc closes Lightbox first, then Drawer
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (!lightboxEl.hidden) {
+        closeLightbox();
+      } else if (drawerEl.classList.contains("open")) {
+        closeDrawer();
+      }
+    }
+  });
+
+  // Initialize 3D Scene powered by Blender GLB
   const space = new StudySpace3D({
     container: document.getElementById("canvas-wrap"),
     hotspotLayer: document.getElementById("hotspot-layer"),
@@ -129,15 +149,17 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     onLoaded: () => {
       loaderEl.classList.add("hidden");
-      showToast("歡迎嚟到 QK & Pypy 嘅 3D 書房！拖曳可環視，點擊角色或熱點即可互動 ✨");
+      showToast("歡迎嚟到 QK & Pypy 嘅創作書房 — 拖曳可環視，點擊空間標記即可打開作品面板");
     }
   });
 
-  // Populate Bottom Camera Preset Bar (clicking location flies camera only; 2D drawer opens only when clicking 3D hotspot dots!)
+  // Populate Bottom Camera Navigation Bar (moves 3D camera only; 2D drawer opens only on 3D hotspot dot click)
   CAMERA_PRESETS.forEach((preset, idx) => {
     const btn = document.createElement("button");
     btn.type = "button";
+    btn.role = "tab";
     btn.className = `cam-btn${idx === 0 ? " active" : ""}`;
+    btn.setAttribute("aria-selected", idx === 0 ? "true" : "false");
     btn.dataset.preset = preset.id;
     btn.textContent = preset.label;
     btn.addEventListener("click", () => {
@@ -148,19 +170,22 @@ document.addEventListener("DOMContentLoaded", () => {
     cameraBar.appendChild(btn);
   });
 
-  // Interaction Buttons (both bottom dock & drawer)
+  // Sync initial active state across all interaction buttons
+  syncInteractionButtons(space.interactMode);
+
+  // Interaction Buttons (bottom dock & inside QK/Pypy drawer)
   document.querySelectorAll(".act-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       const mode = btn.dataset.action;
       space.setInteractionMode(mode, true);
-      if (drawerEl.classList.contains("open") === false) {
+      if (!drawerEl.classList.contains("open")) {
         space.goToPreset("qk-pypy");
         setActivePresetBtn("qk-pypy");
       }
     });
   });
 
-  // Lighting Mode Toggle (Cozy Evening vs Soft Morning)
+  // Lighting Mode Toggle (Warm Evening vs Soft Morning)
   const btnLighting = document.getElementById("btn-lighting");
   const lightingDot = document.getElementById("lighting-dot");
   const lightingLabel = document.getElementById("lighting-label");
@@ -169,8 +194,9 @@ document.addEventListener("DOMContentLoaded", () => {
     isEvening = !isEvening;
     const mode = isEvening ? "evening" : "morning";
     space.setLightingMode(mode);
-    lightingDot.className = `mode-dot ${mode}`;
-    lightingLabel.textContent = isEvening ? "暖夜書房" : "晨光書房";
+    lightingDot.className = `status-dot ${mode}`;
+    lightingLabel.textContent = isEvening ? "暖夜燈光" : "晨光模式";
+    btnLighting.setAttribute("aria-pressed", (!isEvening).toString());
   });
 
   // Hotspots Show/Hide Toggle
@@ -179,6 +205,7 @@ document.addEventListener("DOMContentLoaded", () => {
   btnHotspots.addEventListener("click", () => {
     showSpots = !showSpots;
     space.setHotspotsVisible(showSpots);
-    btnHotspots.classList.toggle("active", showSpots);
+    btnHotspots.classList.toggle("is-on", showSpots);
+    btnHotspots.setAttribute("aria-pressed", showSpots.toString());
   });
 });
