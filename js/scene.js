@@ -1,6 +1,6 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { GLTFLoader } from "../vendor/GLTFLoader.js";
-import { CAMERA_PRESETS, STUDIO_ZONES } from "./creations.js?v=20261224r3";
+import { CAMERA_PRESETS, STUDIO_ZONES } from "./creations.js?v=20261224r9";
 
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
@@ -267,16 +267,16 @@ export class StudySpace3D {
   _loadBlenderGLB() {
     const loader = new GLTFLoader();
     loader.load(
-      "./assets/models/study_space.glb?v=20261224r3",
+      "./assets/models/study_space.glb?v=20261224r7",
       (gltf) => {
         const root = gltf.scene;
         this.scene.add(root);
 
         const rigNames = [
-          "QK_Root", "QK_Torso", "QK_Head", "QK_RightArm", "QK_RightForearm",
+          "QK_Root", "QK_Torso", "QK_Head", "QK_RightArm", "QK_RightForearm", "QK_RightHand",
           "QK_LeftArm", "QK_LeftForearm", "QK_Eye_L", "QK_Eye_R",
-          "Pypy_Root", "Pypy_Body", "Pypy_Head", "Pypy_Tail",
-          "Pypy_PawR", "Pypy_PawL", "Pypy_EarL", "Pypy_EarR",
+          "Pypy_Root", "Pypy_Body", "Pypy_Head", "Pypy_Skull", "Pypy_Tail",
+          "Pypy_PawR", "Pypy_FootR", "Pypy_PawL", "Pypy_EarL", "Pypy_EarR",
           "Pypy_Tongue", "Pypy_Eye_L", "Pypy_Eye_R"
         ];
 
@@ -384,9 +384,95 @@ export class StudySpace3D {
 
   _resetPawTransform() {
     const paw = this.rig.Pypy_PawR;
-    if (!paw) return;
-    paw.node.position.copy(paw.restPos);
-    paw.node.scale.copy(paw.restScale);
+    if (paw) {
+      paw.node.position.copy(paw.restPos);
+      paw.node.scale.copy(paw.restScale);
+    }
+    const pypyRoot = this.rig.Pypy_Root;
+    if (pypyRoot) {
+      pypyRoot.node.position.copy(pypyRoot.restPos);
+    }
+  }
+
+  /**
+   * Closed-form 2-bone analytical World-Space IK so QK_RightHand touches targetWorld accurately!
+   */
+  _aimRightHandAtWorld(targetWorld) {
+    const arm = this.rig.QK_RightArm?.node;
+    const forearm = this.rig.QK_RightForearm?.node;
+    const hand = this.rig.QK_RightHand?.node;
+    if (!arm || !forearm || !hand || !arm.parent) return;
+
+    arm.parent.updateWorldMatrix(true, false);
+    const S = arm.getWorldPosition(new THREE.Vector3());
+
+    const L1 = forearm.position.length();
+    const L2 = hand.position.length();
+    const dir1Local = forearm.position.clone().normalize();
+    const dir2Local = hand.position.clone().normalize();
+
+    const toTarget = targetWorld.clone().sub(S);
+    const rawDist = toTarget.length();
+    if (rawDist < 1e-4) return;
+
+    const d = THREE.MathUtils.clamp(rawDist, Math.abs(L1 - L2) + 0.015, (L1 + L2) * 0.992);
+    const forward = toTarget.normalize();
+
+    // Natural right-elbow bend hint (outward right + slightly up + backward in torso space)
+    const poleHint = new THREE.Vector3(0.55, 0.35, 0.75).transformDirection(arm.parent.matrixWorld);
+    const bendDir = poleHint.sub(forward.clone().multiplyScalar(poleHint.dot(forward)));
+    if (bendDir.lengthSq() < 1e-5) bendDir.set(0, 1, 0);
+    bendDir.normalize();
+
+    const cosAlpha = THREE.MathUtils.clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1);
+    const sinAlpha = Math.sqrt(Math.max(0, 1 - cosAlpha * cosAlpha));
+
+    const E = S.clone()
+      .addScaledVector(forward, cosAlpha * L1)
+      .addScaledVector(bendDir, sinAlpha * L1);
+    const H = S.clone().addScaledVector(forward, d);
+
+    // Orient upper arm S -> E
+    const worldDir1 = E.clone().sub(S).normalize();
+    const parentQuatInv = arm.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+    const localDir1 = worldDir1.applyQuaternion(parentQuatInv).normalize();
+    arm.quaternion.setFromUnitVectors(dir1Local, localDir1);
+    arm.updateWorldMatrix(false, false);
+
+    // Orient forearm E -> H
+    const worldDir2 = H.sub(E).normalize();
+    const armQuatInv = arm.getWorldQuaternion(new THREE.Quaternion()).invert();
+    const localDir2 = worldDir2.applyQuaternion(armQuatInv).normalize();
+    forearm.quaternion.setFromUnitVectors(dir2Local, localDir2);
+  }
+
+  /**
+   * Aim a single limb pivot (`Pypy_PawR`) so its child tip (`Pypy_FootR`) reaches straight toward `targetWorld`!
+   */
+  _aimSingleLimbAtWorld(limbName, tipName, targetWorld) {
+    const limbItem = this.rig[limbName];
+    const tipItem = this.rig[tipName];
+    if (!limbItem || !tipItem || !limbItem.node.parent) return;
+
+    const limb = limbItem.node;
+    const tip = tipItem.node;
+    limb.parent.updateWorldMatrix(true, false);
+
+    const originWorld = limb.getWorldPosition(new THREE.Vector3());
+    const worldDir = targetWorld.clone().sub(originWorld);
+    const dist = worldDir.length();
+    if (dist < 1e-4) return;
+    worldDir.normalize();
+
+    const localRestDir = tip.position.clone().normalize();
+    const parentQuatInv = limb.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+    const localTargetDir = worldDir.applyQuaternion(parentQuatInv).normalize();
+    limb.quaternion.setFromUnitVectors(localRestDir, localTargetDir);
+
+    // Subtle natural extension if target is slightly beyond rest limb length
+    const restLen = tip.position.length() * limb.parent.getWorldScale(new THREE.Vector3()).y;
+    const stretch = THREE.MathUtils.clamp(dist / Math.max(restLen, 0.05), 1.0, 1.32);
+    limb.scale.set(limbItem.restScale.x, limbItem.restScale.y * stretch, limbItem.restScale.z);
   }
 
   _updateAvatars(t) {
@@ -405,44 +491,65 @@ export class StudySpace3D {
 
     if (mode === "pet") {
       this._resetPawTransform();
-      // QK leans gently forward and strokes Pypy's head; Pypy wags happily and leans into QK's hand!
-      const stroke = Math.sin(t * 4.2);
-      this._applyRigDelta("QK_Torso", -0.16 + breath, 0.08, 0);
-      this._applyRigDelta("QK_Head", -0.12 + stroke * 0.03, stroke * 0.04, 0.05);
-      this._applyRigDelta("QK_RightArm", 0.38 + stroke * 0.08, 0.16, 0.12);
-      this._applyRigDelta("QK_RightForearm", 0.26 - stroke * 0.14, stroke * 0.12, 0);
-      this._applyRigDelta("QK_LeftArm", 0.04, 0, 0);
-
-      this._applyRigDelta("Pypy_Body", -0.06 + Math.sin(t * 4.2) * 0.025, 0, 0);
-      this._applyRigDelta("Pypy_Head", 0.14 + stroke * 0.05, stroke * 0.05, Math.sin(t * 2.1) * 0.09);
+      // Update Pypy first, then lock QK's hand gently onto the top of Pypy's head via 2-bone IK!
+      const stroke = Math.sin(t * 3.8);
+      this._applyRigDelta("Pypy_Body", -0.06 + stroke * 0.02, 0, 0);
+      this._applyRigDelta("Pypy_Head", 0.14 + stroke * 0.04, stroke * 0.05, Math.sin(t * 1.9) * 0.08);
       this._applyRigDelta("Pypy_Tail", 0.08, Math.sin(t * 11.5) * 0.38, 0);
       this._applyRigDelta("Pypy_PawR", 0, 0, 0);
-      this._applyRigDelta("Pypy_EarL", -0.12, 0, 0.08);
-      this._applyRigDelta("Pypy_EarR", -0.12, 0, -0.08);
+      this._applyRigDelta("Pypy_EarL", -0.14, 0, 0.10);
+      this._applyRigDelta("Pypy_EarR", -0.14, 0, -0.10);
+
+      this._applyRigDelta("QK_Torso", -0.26 + breath, 0.08, 0);
+      this._applyRigDelta("QK_Head", -0.16 + stroke * 0.03, stroke * 0.03, 0.04);
+      this._applyRigDelta("QK_LeftArm", 0.04, 0, 0);
+
+      if (this.rig.Pypy_Root && this.rig.Pypy_Skull) {
+        this.rig.Pypy_Root.node.updateWorldMatrix(true, true);
+        const headTop = this.rig.Pypy_Skull.node.getWorldPosition(new THREE.Vector3());
+        headTop.x += stroke * 0.026;
+        headTop.y += 0.082;
+        headTop.z += stroke * 0.022;
+        this._aimRightHandAtWorld(headTop);
+      }
 
       if (t - this.lastEmoteTime > 2.6) {
         this.lastEmoteTime = t;
         this._spawnEmote("♥");
       }
     } else if (mode === "paw") {
-      // QK lowers right hand into the open gap; Pypy reaches right white paw HIGH UP & FORWARD out past her white chest ruff to shake hands!
-      const shake = Math.sin(t * 5.6);
-      this._applyRigDelta("QK_Torso", -0.28 + breath, 0.08, 0);
-      this._applyRigDelta("QK_Head", -0.18 + shake * 0.03, 0, -0.05);
-      this._applyRigDelta("QK_RightArm", -0.22 + shake * 0.08, 0.12, -0.10);
-      this._applyRigDelta("QK_RightForearm", -0.28 + shake * 0.14, 0, 0);
+      this._resetPawTransform();
+      // Exact world-space handshake point directly along Pypy's natural 0.19m right-foreleg reach (X=0.575, Y=0.345, Z=0.525),
+      // 11cm in front of QK's right knee, clear on the camera side of Pypy's snout, and well within QK's 0.445m arm reach!
+      const shake = Math.sin(t * 5.0);
+      const handshakePoint = new THREE.Vector3(
+        0.575,
+        0.348 + shake * 0.024,
+        0.525
+      );
 
-      this._applyRigDelta("Pypy_Body", -0.20 + Math.abs(shake) * 0.03, 0, 0);
-      this._applyRigDelta("Pypy_Head", 0.22, 0, shake * 0.07);
-      const paw = this.rig.Pypy_PawR;
-      if (paw) {
-        paw.node.position.set(paw.restPos.x + 0.02, paw.restPos.y + 0.06, paw.restPos.z - 0.07);
-        paw.node.scale.set(paw.restScale.x * 1.12, paw.restScale.y * 1.28, paw.restScale.z * 1.12);
-      }
-      this._applyRigDelta("Pypy_PawR", 1.78 + shake * 0.22, -0.08, -0.18);
+      this._applyRigDelta("Pypy_Body", 0.12 + Math.abs(shake) * 0.02, 0, 0);
+      this._applyRigDelta("Pypy_Head", -0.08, -0.10, shake * 0.05);
       this._applyRigDelta("Pypy_Tail", 0.14, Math.sin(t * 13.0) * 0.44, 0);
       this._applyRigDelta("Pypy_EarL", 0.14, 0, -0.04);
       this._applyRigDelta("Pypy_EarR", 0.14, 0, 0.04);
+
+      const paw = this.rig.Pypy_PawR;
+      if (paw) {
+        paw.node.position.set(paw.restPos.x, paw.restPos.y + 0.02, paw.restPos.z - 0.03);
+      }
+      this._aimSingleLimbAtWorld("Pypy_PawR", "Pypy_FootR", handshakePoint);
+
+      // QK leans warmly forward & cradles Pypy's raised white paw directly in her right palm!
+      this._applyRigDelta("QK_Torso", -0.38 + breath, 0.08, 0);
+      this._applyRigDelta("QK_Head", -0.22 + shake * 0.025, 0.05, -0.04);
+      this._applyRigDelta("QK_LeftArm", 0.05, 0, 0);
+
+      if (this.rig.Pypy_Root && this.rig.Pypy_FootR) {
+        this.rig.Pypy_Root.node.updateWorldMatrix(true, true);
+        const exactPawPos = this.rig.Pypy_FootR.node.getWorldPosition(new THREE.Vector3());
+        this._aimRightHandAtWorld(exactPawPos.add(new THREE.Vector3(0.005, -0.008, 0.0)));
+      }
 
       if (t - this.lastEmoteTime > 2.8) {
         this.lastEmoteTime = t;

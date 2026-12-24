@@ -117,12 +117,15 @@ def build_qk_avatar(mats, col):
     yaw = math.radians(112)  # Local +Y points toward (-0.93, -0.37) -> right toward Pypy & front-left!
     root = make_empty("QK_Root", loc=(0.98, -0.52, 0.44), rot=(0, 0, yaw), col=col)
 
-    # Seated hips & relaxed legs resting cleanly in front of armchair cushion
-    make_ellipsoid("QK_Hips", (0.145, 0.125, 0.095), (0, 0.02, 0.02), mat=mats["qk_pants"], parent=root, col=col)
-    for sx, side in [(-0.070, "L"), (0.070, "R")]:
-        make_capsule_limb(f"QK_Thigh_{side}", 0.054, 0.25, (sx, 0.04, 0.03), (math.radians(84), 0, 0), mats["qk_pants"], root, col)
-        make_capsule_limb(f"QK_Calf_{side}", 0.045, 0.26, (sx, 0.28, -0.01), (math.radians(12), 0, 0), mats["qk_pants"], root, col)
-        make_ellipsoid(f"QK_Foot_{side}", (0.043, 0.080, 0.033), (sx, 0.36, -0.28), mat=mats["qk_sweater"], parent=root, col=col)
+    # Seated fuller hips & well-proportioned cozy trousers legs (natural balanced silhouette!)
+    make_ellipsoid("QK_Hips", (0.168, 0.145, 0.112), (0, 0.03, 0.02), mat=mats["qk_pants"], parent=root, col=col)
+    for sx, side in [(-0.080, "L"), (0.080, "R")]:
+        make_capsule_limb(f"QK_Thigh_{side}", 0.076, 0.25, (sx, 0.04, 0.03), (math.radians(84), 0, 0), mats["qk_pants"], root, col)
+        # Soft rounded knee + fuller relaxed-fit trouser calf + cozy cuff & slipper
+        make_ellipsoid(f"QK_Knee_{side}", (0.068, 0.068, 0.066), (sx, 0.285, 0.002), mat=mats["qk_pants"], parent=root, col=col)
+        make_capsule_limb(f"QK_Calf_{side}", 0.065, 0.255, (sx, 0.285, -0.005), (math.radians(10), 0, 0), mats["qk_pants"], root, col)
+        make_ellipsoid(f"QK_Cuff_{side}", (0.064, 0.064, 0.024), (sx, 0.33, -0.255), mat=mats["qk_pants"], parent=root, col=col)
+        make_ellipsoid(f"QK_Foot_{side}", (0.056, 0.096, 0.040), (sx, 0.375, -0.285), mat=mats["qk_sweater"], parent=root, col=col)
 
     # Articulated Torso (Cream turtleneck sweater from qk.jpeg!)
     torso = make_empty("QK_Torso", loc=(0, 0.02, 0.06), rot=(math.radians(-8), 0, 0), parent=root, col=col)
@@ -165,19 +168,19 @@ def build_qk_avatar(mats, col):
         make_ellipsoid("QK_HairSideFlow", (0.036, 0.048, 0.155), (sx * 1.04, 0.024, -0.052),
                        (math.radians(12), math.radians(tilt * 0.5), 0), mat=mats["qk_hair"], parent=head_grp, col=col)
 
-    # Articulated Right Arm reaching warmly forward (+Y) toward Pypy!
-    r_arm = make_empty("QK_RightArm", loc=(0.142, 0.02, 0.30), rot=(math.radians(48), 0, math.radians(-8)), parent=torso, col=col)
-    make_capsule_limb("QK_RightUpperArm", 0.040, 0.19, (0, 0, 0), (0, 0, 0), mats["qk_sweater"], r_arm, col)
-    r_fore = make_empty("QK_RightForearm", loc=(0, 0, -0.19), rot=(math.radians(38), 0, math.radians(-14)), parent=r_arm, col=col)
-    make_capsule_limb("QK_RightLowerArm", 0.035, 0.18, (0, 0, 0), (0, 0, 0), mats["qk_sweater"], r_fore, col)
-    make_ellipsoid("QK_RightHand", (0.029, 0.038, 0.021), (0, 0.01, -0.195), mat=mats["qk_skin"], parent=r_fore, col=col)
+    # Articulated Right Arm (proportional cozy sweater sleeve reaching comfortably to Pypy!)
+    r_arm = make_empty("QK_RightArm", loc=(0.148, 0.02, 0.30), rot=(math.radians(48), 0, math.radians(-8)), parent=torso, col=col)
+    make_capsule_limb("QK_RightUpperArm", 0.047, 0.22, (0, 0, 0), (0, 0, 0), mats["qk_sweater"], r_arm, col)
+    r_fore = make_empty("QK_RightForearm", loc=(0, 0, -0.22), rot=(math.radians(38), 0, math.radians(-14)), parent=r_arm, col=col)
+    make_capsule_limb("QK_RightLowerArm", 0.042, 0.21, (0, 0, 0), (0, 0, 0), mats["qk_sweater"], r_fore, col)
+    make_ellipsoid("QK_RightHand", (0.033, 0.042, 0.024), (0, 0.006, -0.225), mat=mats["qk_skin"], parent=r_fore, col=col)
 
     # Articulated Left Arm resting warmly near lap
-    l_arm = make_empty("QK_LeftArm", loc=(-0.142, 0.01, 0.30), rot=(math.radians(30), 0, math.radians(10)), parent=torso, col=col)
-    make_capsule_limb("QK_LeftUpperArm", 0.040, 0.19, (0, 0, 0), (0, 0, 0), mats["qk_sweater"], l_arm, col)
-    l_fore = make_empty("QK_LeftForearm", loc=(0, 0, -0.19), rot=(math.radians(56), 0, math.radians(24)), parent=l_arm, col=col)
-    make_capsule_limb("QK_LeftLowerArm", 0.035, 0.17, (0, 0, 0), (0, 0, 0), mats["qk_sweater"], l_fore, col)
-    make_ellipsoid("QK_LeftHand", (0.028, 0.036, 0.021), (0, 0.01, -0.185), mat=mats["qk_skin"], parent=l_fore, col=col)
+    l_arm = make_empty("QK_LeftArm", loc=(-0.148, 0.01, 0.30), rot=(math.radians(30), 0, math.radians(10)), parent=torso, col=col)
+    make_capsule_limb("QK_LeftUpperArm", 0.047, 0.21, (0, 0, 0), (0, 0, 0), mats["qk_sweater"], l_arm, col)
+    l_fore = make_empty("QK_LeftForearm", loc=(0, 0, -0.21), rot=(math.radians(56), 0, math.radians(24)), parent=l_arm, col=col)
+    make_capsule_limb("QK_LeftLowerArm", 0.042, 0.19, (0, 0, 0), (0, 0, 0), mats["qk_sweater"], l_fore, col)
+    make_ellipsoid("QK_LeftHand", (0.032, 0.040, 0.024), (0, 0.008, -0.205), mat=mats["qk_skin"], parent=l_fore, col=col)
 
     return root
 
@@ -188,9 +191,10 @@ def build_pypy_avatar(mats, col):
     angled in an open V-composition toward QK so BOTH Pypy's adorable Sheltie face & QK's face
     shine clearly toward the viewer while interacting!
     """
-    # Positioned with a clean open gap in front of QK's knees so lifted paw + QK's hand meet clearly mid-air!
-    yaw = math.radians(-102)
-    root = make_empty("Pypy_Root", loc=(0.34, -0.38, 0.015), rot=(0, 0, yaw), col=col)
+    # Positioned 19cm out in front of QK's knees so Pypy's extended white paw & QK's palm physically touch mid-air!
+    yaw = math.radians(-104)
+    root = make_empty("Pypy_Root", loc=(0.31, -0.39, 0.015), rot=(0, 0, yaw), col=col)
+    root.scale = (1.08, 1.08, 1.08)
 
     body_grp = make_empty("Pypy_Body", loc=(0, 0, 0), parent=root, col=col)
 
@@ -210,14 +214,14 @@ def build_pypy_avatar(mats, col):
     for sx in (-0.096, 0.096):
         make_ellipsoid("Pypy_BackPaw", (0.036, 0.060, 0.028), (sx, 0.04, 0.026), mat=mats["pypy_white"], parent=body_grp, col=col)
 
-    # Front Left & Right Paws
-    paw_l = make_empty("Pypy_PawL", loc=(-0.066, 0.095, 0.19), parent=body_grp, col=col)
-    make_capsule_limb("Pypy_LegL", 0.030, 0.155, (0, 0, 0), (math.radians(8), 0, 0), mats["pypy_sable"], paw_l, col)
-    make_ellipsoid("Pypy_FootL", (0.033, 0.050, 0.025), (0, 0.03, -0.165), mat=mats["pypy_white"], parent=paw_l, col=col)
+    # Front Left & Right Paws (cleanly rooted near front chest so raised paw extends clearly out past the white ruff!)
+    paw_l = make_empty("Pypy_PawL", loc=(-0.068, 0.115, 0.20), parent=body_grp, col=col)
+    make_capsule_limb("Pypy_LegL", 0.030, 0.168, (0, 0, 0), (math.radians(6), 0, 0), mats["pypy_sable"], paw_l, col)
+    make_ellipsoid("Pypy_FootL", (0.035, 0.052, 0.026), (0, 0.025, -0.178), mat=mats["pypy_white"], parent=paw_l, col=col)
 
-    paw_r = make_empty("Pypy_PawR", loc=(0.066, 0.095, 0.19), parent=body_grp, col=col)
-    make_capsule_limb("Pypy_LegR", 0.030, 0.155, (0, 0, 0), (math.radians(8), 0, 0), mats["pypy_sable"], paw_r, col)
-    make_ellipsoid("Pypy_FootR", (0.033, 0.050, 0.025), (0, 0.03, -0.165), mat=mats["pypy_white"], parent=paw_r, col=col)
+    paw_r = make_empty("Pypy_PawR", loc=(0.068, 0.115, 0.20), parent=body_grp, col=col)
+    make_capsule_limb("Pypy_LegR", 0.030, 0.168, (0, 0, 0), (math.radians(6), 0, 0), mats["pypy_sable"], paw_r, col)
+    make_ellipsoid("Pypy_FootR", (0.036, 0.054, 0.027), (0, 0.025, -0.178), mat=mats["pypy_white"], parent=paw_r, col=col)
 
     # Smooth Integrated Plumed Sheltie Tail!
     tail = make_empty("Pypy_Tail", loc=(0, -0.145, 0.095), rot=(math.radians(-28), 0, 0), parent=body_grp, col=col)

@@ -72,6 +72,7 @@ export const STUDIO_ZONES = {
         tag: "創作者",
         date: "2026",
         image: "./assets/qk-avatar.jpg",
+        thumbPos: "center 24%",
         caption: "鍾意音樂、植物、閱讀、同埋用創作記低生活入面安靜而溫暖嘅光。Grounded in warmth, guided by quiet depth."
       },
       {
@@ -79,6 +80,7 @@ export const STUDIO_ZONES = {
         tag: "陪伴日常",
         date: "2026",
         image: "./assets/qk-pypy-art.jpg",
+        thumbPos: "center 26%",
         caption: "毛茸茸嘅白圍巾加上永遠笑住望實你嘅眼神——Pypy 係書房入面最療癒嘅首席監製。"
       },
       {
@@ -86,6 +88,7 @@ export const STUDIO_ZONES = {
         tag: "喜樂蒂小狗",
         date: "2026",
         image: "./assets/pypy-photo.jpg",
+        thumbPos: "center 16%",
         caption: "最鍾意摸摸頭、比手手，同埋喺落地燈旁邊陪 QK 聽音樂。"
       }
     ]

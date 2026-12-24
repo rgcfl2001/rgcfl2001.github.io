@@ -474,8 +474,9 @@ html, body {
 
 .creation-thumb {
   width: 100%;
-  max-height: 210px;
+  height: 270px;
   object-fit: cover;
+  object-position: center 22%;
   display: block;
   cursor: zoom-in;
 }

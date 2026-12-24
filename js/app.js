@@ -1,5 +1,5 @@
-import { CAMERA_PRESETS, STUDIO_ZONES } from "./creations.js?v=20261224r3";
-import { StudySpace3D } from "./scene.js?v=20261224r3";
+import { CAMERA_PRESETS, STUDIO_ZONES } from "./creations.js?v=20261224r9";
+import { StudySpace3D } from "./scene.js?v=20261224r9";
 
 const INTERACTION_LABELS = {
   pet: "QK 正溫柔摸緊 Pypy 個頭，Pypy 開心到搖晒尾 ♥",
@@ -85,6 +85,9 @@ document.addEventListener("DOMContentLoaded", () => {
         img.src = item.image;
         img.alt = item.title;
         img.loading = "lazy";
+        if (item.thumbPos) {
+          img.style.objectPosition = item.thumbPos;
+        }
         img.addEventListener("click", () => openLightbox(item.image, `${item.title} — ${item.caption}`));
         card.appendChild(img);
       }
