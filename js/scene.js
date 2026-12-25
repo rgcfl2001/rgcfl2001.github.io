@@ -1,6 +1,6 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { GLTFLoader } from "../vendor/GLTFLoader.js";
-import { CAMERA_PRESETS, STUDIO_ZONES } from "./creations.js?v=20261224r11";
+import { CAMERA_PRESETS, STUDIO_ZONES } from "./creations.js?v=20261225r16";
 
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
@@ -267,7 +267,7 @@ export class StudySpace3D {
   _loadBlenderGLB() {
     const loader = new GLTFLoader();
     loader.load(
-      "./assets/models/study_space.glb?v=20261224r11",
+      "./assets/models/study_space.glb?v=20261225r15",
       (gltf) => {
         const root = gltf.scene;
         this.scene.add(root);
@@ -277,7 +277,11 @@ export class StudySpace3D {
           "QK_LeftArm", "QK_LeftForearm", "QK_Eye_L", "QK_Eye_R",
           "Pypy_Root", "Pypy_Body", "Pypy_Head", "Pypy_Skull", "Pypy_Tail",
           "Pypy_PawR", "Pypy_FootR", "Pypy_PawL", "Pypy_EarL", "Pypy_EarR",
-          "Pypy_Tongue", "Pypy_Eye_L", "Pypy_Eye_R"
+          "Pypy_Tongue", "Pypy_Eye_L", "Pypy_Eye_R",
+          "Husband_Root", "Husband_Torso", "Husband_Head",
+          "Husband_RightArm", "Husband_RightForearm",
+          "Husband_LeftArm", "Husband_LeftForearm",
+          "Husband_Eye_L", "Husband_Eye_R"
         ];
 
         root.traverse((obj) => {
@@ -361,7 +365,7 @@ export class StudySpace3D {
       cur = cur.parent;
     }
 
-    if (chain.includes("QK_") || chain.includes("Pypy_")) {
+    if (chain.includes("QK_") || chain.includes("Pypy_") || chain.includes("Husband_")) {
       const modes = ["pet", "paw", "music", "cozy"];
       const next = modes[(modes.indexOf(this.interactMode) + 1) % modes.length];
       this.setInteractionMode(next, true);
@@ -474,15 +478,22 @@ export class StudySpace3D {
   _updateAvatars(t) {
     if (!this.rig.QK_Torso) return;
 
-    // Natural eye blink every ~4.2 seconds
+    // Natural eye blink every ~4.2 seconds (offset for Husband so blinks feel organic)
     const blinkCycle = t % 4.2;
     const blinkScale = (blinkCycle > 3.95 && blinkCycle < 4.12) ? 0.14 : 1.0;
     ["QK_Eye_L", "QK_Eye_R", "Pypy_Eye_L", "Pypy_Eye_R"].forEach((ename) => {
       const e = this.rig[ename];
       if (e) e.node.scale.set(e.restScale.x, e.restScale.y * blinkScale, e.restScale.z);
     });
+    const hBlinkCycle = (t + 1.8) % 4.7;
+    const hBlinkScale = (hBlinkCycle > 4.46 && hBlinkCycle < 4.62) ? 0.14 : 1.0;
+    ["Husband_Eye_L", "Husband_Eye_R"].forEach((ename) => {
+      const e = this.rig[ename];
+      if (e) e.node.scale.set(e.restScale.x, e.restScale.y * hBlinkScale, e.restScale.z);
+    });
 
     const breath = Math.sin(t * 1.9) * 0.025;
+    const hBreath = Math.sin(t * 1.65 + 0.8) * 0.022;
     const mode = this.interactMode;
 
     if (mode === "pet") {
@@ -499,6 +510,14 @@ export class StudySpace3D {
       this._applyRigDelta("QK_Torso", -0.26 + breath, 0.08, 0);
       this._applyRigDelta("QK_Head", -0.16 + stroke * 0.03, stroke * 0.03, 0.04);
       this._applyRigDelta("QK_LeftArm", 0.04, 0, 0);
+
+      // Husband watches QK petting Pypy with a gentle warm nod
+      this._applyRigDelta("Husband_Torso", -0.05 + hBreath, 0.04, 0);
+      this._applyRigDelta("Husband_Head", -0.06 + Math.sin(t * 1.9) * 0.035, 0.05 + stroke * 0.025, 0.03);
+      this._applyRigDelta("Husband_RightArm", 0.03, 0, 0);
+      this._applyRigDelta("Husband_RightForearm", 0.04, 0, 0);
+      this._applyRigDelta("Husband_LeftArm", 0.02, 0, 0);
+      this._applyRigDelta("Husband_LeftForearm", 0.03, 0, 0);
 
       if (this.rig.Pypy_Root && this.rig.Pypy_Skull) {
         this.rig.Pypy_Root.node.updateWorldMatrix(true, true);
@@ -541,6 +560,14 @@ export class StudySpace3D {
       this._applyRigDelta("QK_Head", -0.22 + shake * 0.025, 0.05, -0.04);
       this._applyRigDelta("QK_LeftArm", 0.05, 0, 0);
 
+      // Husband leans slightly forward and gives a happy cheering wave toward Pypy!
+      this._applyRigDelta("Husband_Torso", -0.09 + hBreath, 0.06, 0);
+      this._applyRigDelta("Husband_Head", -0.05 + shake * 0.03, 0.08, -0.04);
+      this._applyRigDelta("Husband_RightArm", -0.22, 0, -0.08);
+      this._applyRigDelta("Husband_RightForearm", -0.20 + shake * 0.12, 0, 0.06);
+      this._applyRigDelta("Husband_LeftArm", 0.04, 0, 0);
+      this._applyRigDelta("Husband_LeftForearm", 0.04, 0, 0);
+
       if (this.rig.Pypy_Root && this.rig.Pypy_FootR) {
         this.rig.Pypy_Root.node.updateWorldMatrix(true, true);
         const exactPawPos = this.rig.Pypy_FootR.node.getWorldPosition(new THREE.Vector3());
@@ -553,7 +580,7 @@ export class StudySpace3D {
       }
     } else if (mode === "music") {
       this._resetPawTransform();
-      // Both sway joyfully to music rhythm!
+      // Everyone sways joyfully to the music rhythm!
       const beat = Math.sin(t * 3.4);
       const halfBeat = Math.sin(t * 1.7);
       this._applyRigDelta("QK_Torso", breath, halfBeat * 0.06, beat * 0.06);
@@ -567,6 +594,13 @@ export class StudySpace3D {
       this._applyRigDelta("Pypy_Tail", 0.06, Math.sin(t * 6.8) * 0.30, 0);
       this._applyRigDelta("Pypy_EarL", Math.abs(beat) * 0.12, 0, 0);
       this._applyRigDelta("Pypy_EarR", Math.abs(beat) * 0.12, 0, 0);
+
+      this._applyRigDelta("Husband_Torso", hBreath, -halfBeat * 0.05, -beat * 0.05);
+      this._applyRigDelta("Husband_Head", Math.abs(beat) * -0.08, -halfBeat * 0.08, -beat * 0.09);
+      this._applyRigDelta("Husband_RightArm", 0.08 + beat * 0.07, 0, 0);
+      this._applyRigDelta("Husband_RightForearm", 0.10 + Math.cos(t * 3.4) * 0.10, 0, 0);
+      this._applyRigDelta("Husband_LeftArm", 0.06 - beat * 0.06, 0, 0);
+      this._applyRigDelta("Husband_LeftForearm", 0.08 - Math.cos(t * 3.4) * 0.08, 0, 0);
 
       if (t - this.lastEmoteTime > 2.4) {
         this.lastEmoteTime = t;
@@ -586,6 +620,13 @@ export class StudySpace3D {
       this._applyRigDelta("Pypy_Tail", 0, Math.sin(t * 4.0) * 0.18, 0);
       this._applyRigDelta("Pypy_EarL", Math.sin(t * 1.3) > 0.92 ? 0.14 : 0, 0, 0);
       this._applyRigDelta("Pypy_EarR", 0, 0, 0);
+
+      this._applyRigDelta("Husband_Torso", hBreath, 0, 0);
+      this._applyRigDelta("Husband_Head", Math.sin(t * 0.6 + 1.0) * 0.035, Math.sin(t * 0.4 + 0.5) * 0.09, 0);
+      this._applyRigDelta("Husband_RightArm", 0.02, 0, 0);
+      this._applyRigDelta("Husband_RightForearm", 0.03, 0, 0);
+      this._applyRigDelta("Husband_LeftArm", 0.02, 0, 0);
+      this._applyRigDelta("Husband_LeftForearm", 0.03, 0, 0);
     }
   }
 

@@ -16,7 +16,7 @@ export const CAMERA_PRESETS = [
   },
   {
     id: "qk-pypy",
-    label: "QK & Pypy",
+    label: "QK、Sun & Pypy",
     pos: [-0.26, 1.06, 1.72],
     look: [0.68, 0.58, 0.42],
     mobilePos: [-0.42, 1.14, 1.94],
@@ -60,11 +60,11 @@ export const STUDIO_ZONES = {
   "qk-pypy": {
     id: "qk-pypy",
     preset: "qk-pypy",
-    title: "QK 與 Pypy 的暖燈角落",
-    subtitle: "關於屋主與最忠實嘅創作夥伴",
+    title: "QK、Sun 與 Pypy 的暖燈角落",
+    subtitle: "關於屋主一家與最忠實嘅創作夥伴",
     badge: "屋主角落",
     anchor: [0.68, 1.04, 0.36],
-    description: "喺暖黃落地燈同編織地氈之間，呢度係 QK 同喜樂蒂牧羊犬 Pypy 每日充電、發呆同醞釀靈感嘅小天地。點擊下面按鈕，可以直接同 3D 嘅 QK 同 Pypy 互動！",
+    description: "喺暖黃落地燈、白色衣櫃同編織地氈之間，呢度係 QK、Sun 同喜樂蒂牧羊犬 Pypy 每日充電、發呆同醞釀靈感嘅小天地。點擊下面按鈕，可以直接同 3D 嘅佢哋互動！",
     showInteractions: true,
     items: [
       {
@@ -74,6 +74,12 @@ export const STUDIO_ZONES = {
         image: "./assets/qk-avatar.jpg",
         thumbPos: "center 24%",
         caption: "鍾意音樂、植物、閱讀、同埋用創作記低生活入面安靜而溫暖嘅光。Grounded in warmth, guided by quiet depth."
+      },
+      {
+        title: "Sun",
+        tag: "書房夥伴",
+        date: "2026",
+        caption: "坐喺衣櫃前面地板上陪住 QK 同 Pypy，一齊聽音樂、睇 Pypy 比手手，係書房入面最安穩溫暖嘅陪伴。"
       },
       {
         title: "QK & Pypy 合照插畫",
@@ -89,7 +95,7 @@ export const STUDIO_ZONES = {
         date: "2026",
         image: "./assets/pypy-photo.jpg",
         thumbPos: "center 16%",
-        caption: "最鍾意摸摸頭、比手手，同埋喺落地燈旁邊陪 QK 聽音樂。"
+        caption: "最鍾意摸摸頭、比手手，同埋喺落地燈旁邊陪 QK 同 Sun 聽音樂。"
       }
     ]
   },

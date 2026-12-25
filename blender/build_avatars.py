@@ -262,3 +262,223 @@ def build_pypy_avatar(mats, col):
                        (math.radians(40), 0, 0), mat=mats["pypy_mahogany"], parent=ear_piv, col=col)
 
     return root
+
+
+def make_rounded_rect_rim(name, half_w=0.032, half_h=0.020, corner_r=0.007, tube_r=0.0026,
+                          loc=(0, 0, 0), rot=(0, 0, 0), mat=None, parent=None, col=None):
+    """Build a smooth closed rounded-rectangle frame in the local XZ plane (facing +Y)."""
+    mesh = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+
+    cr = min(corner_r, half_w * 0.48, half_h * 0.48)
+    corners = [
+        (half_w - cr, half_h - cr, 0.0, math.pi * 0.5),
+        (-(half_w - cr), half_h - cr, math.pi * 0.5, math.pi),
+        (-(half_w - cr), -(half_h - cr), math.pi, math.pi * 1.5),
+        (half_w - cr, -(half_h - cr), math.pi * 1.5, math.pi * 2.0),
+    ]
+    pts = []
+    segs_corner = 6
+    for cx, cz, a0, a1 in corners:
+        for k in range(segs_corner):
+            a = a0 + (a1 - a0) * (k / segs_corner)
+            pts.append((cx + math.cos(a) * cr, 0.0, cz + math.sin(a) * cr))
+
+    n_pts = len(pts)
+    segs_min = 8
+    rings = []
+    for i in range(n_pts):
+        p_prev = pts[(i - 1) % n_pts]
+        p_curr = pts[i]
+        p_next = pts[(i + 1) % n_pts]
+        tx = p_next[0] - p_prev[0]
+        tz = p_next[2] - p_prev[2]
+        tlen = math.hypot(tx, tz) or 1.0
+        tx /= tlen
+        tz /= tlen
+        # Outward normal in XZ plane and perpendicular Y axis
+        nx, nz = tz, -tx
+        ring = []
+        for j in range(segs_min):
+            b = (j / segs_min) * math.pi * 2.0
+            cb, sb = math.cos(b), math.sin(b)
+            vx = p_curr[0] + nx * cb * tube_r
+            vy = p_curr[1] + sb * tube_r
+            vz = p_curr[2] + nz * cb * tube_r
+            ring.append(bm.verts.new((vx, vy, vz)))
+        rings.append(ring)
+
+    for i in range(n_pts):
+        r1 = rings[i]
+        r2 = rings[(i + 1) % n_pts]
+        for j in range(segs_min):
+            jn = (j + 1) % segs_min
+            bm.faces.new((r1[j], r2[j], r2[jn], r1[jn]))
+
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
+    mesh.update()
+
+    obj = bpy.data.objects.new(name, mesh)
+    obj.location = loc
+    obj.rotation_euler = rot
+    if mat:
+        obj.data.materials.append(mat)
+    (col or bpy.context.scene.collection).objects.link(obj)
+    if parent:
+        obj.parent = parent
+    return obj
+
+
+def build_husband_avatar(mats, col):
+    """
+    Build stylized 3D Husband seated cross-legged on the floor right in front of the wardrobe
+    and beside QK & Pypy (X=0.92, Y=0.90, Z=0.0), angled in an open 3/4 view toward QK, Pypy,
+    and the camera! Features his short neat side-parted black hair with clean forehead,
+    thin rectangular metal glasses, gentle warm smile, and dark navy polo shirt with light collar trim.
+    """
+    # Local +Y points toward (-0.37, -0.93) -> warmly toward QK, Pypy & the viewer!
+    yaw = math.radians(158)
+    root = make_empty("Husband_Root", loc=(0.92, 0.90, 0.0), rot=(0, 0, yaw), col=col)
+
+    # Cross-legged seated lower body resting directly on the floor (Z=0)
+    make_ellipsoid("Husband_Hips", (0.176, 0.146, 0.098), (0, 0.0, 0.094), mat=mats["husband_pants"], parent=root, col=col)
+
+    # Left leg (outer/front in cross-legged pose)
+    make_capsule_limb("Husband_Thigh_L", 0.070, 0.250, (-0.088, 0.024, 0.080),
+                      (math.radians(89), 0, math.radians(36)), mats["husband_pants"], root, col)
+    make_ellipsoid("Husband_Knee_L", (0.066, 0.066, 0.062), (-0.235, 0.226, 0.075),
+                   mat=mats["husband_pants"], parent=root, col=col)
+    make_capsule_limb("Husband_Calf_L", 0.058, 0.260, (-0.235, 0.226, 0.071),
+                      (math.radians(87), 0, math.radians(-84)), mats["husband_pants"], root, col)
+    make_ellipsoid("Husband_Cuff_L", (0.054, 0.054, 0.022), (0.022, 0.252, 0.057),
+                   (0, math.radians(90), math.radians(-84)), mat=mats["husband_pants"], parent=root, col=col)
+    make_ellipsoid("Husband_Foot_L", (0.046, 0.084, 0.036), (0.062, 0.246, 0.045),
+                   (0, 0, math.radians(-70)), mat=mats["husband_socks"], parent=root, col=col)
+
+    # Right leg (tucked cleanly behind left calf with zero mesh intersection)
+    make_capsule_limb("Husband_Thigh_R", 0.070, 0.250, (0.088, 0.024, 0.080),
+                      (math.radians(89), 0, math.radians(-36)), mats["husband_pants"], root, col)
+    make_ellipsoid("Husband_Knee_R", (0.066, 0.066, 0.062), (0.235, 0.226, 0.075),
+                   mat=mats["husband_pants"], parent=root, col=col)
+    make_capsule_limb("Husband_Calf_R", 0.058, 0.250, (0.235, 0.226, 0.063),
+                      (math.radians(87), 0, math.radians(102)), mats["husband_pants"], root, col)
+    make_ellipsoid("Husband_Cuff_R", (0.054, 0.054, 0.022), (-0.008, 0.174, 0.051),
+                   (0, math.radians(90), math.radians(102)), mat=mats["husband_pants"], parent=root, col=col)
+    make_ellipsoid("Husband_Foot_R", (0.046, 0.082, 0.035), (-0.050, 0.162, 0.043),
+                   (0, 0, math.radians(78)), mat=mats["husband_socks"], parent=root, col=col)
+
+    # Articulated Torso (Dark Navy Polo Shirt with smooth sloped shoulders, folded collar & light trim)
+    torso = make_empty("Husband_Torso", loc=(0, -0.008, 0.122), rot=(math.radians(-4), 0, 0), parent=root, col=col)
+    make_ellipsoid("Husband_ShirtBody", (0.162, 0.114, 0.198), (0, 0, 0.172),
+                   mat=mats["husband_polo"], parent=torso, col=col)
+    # Soft upper-shoulder yoke so sleeves blend naturally with zero boxy shoulder pads
+    make_ellipsoid("Husband_Shoulders", (0.174, 0.088, 0.068), (0, 0.0, 0.292),
+                   mat=mats["husband_polo"], parent=torso, col=col)
+    make_ellipsoid("Husband_Neck", (0.048, 0.046, 0.048), (0, 0.008, 0.366),
+                   mat=mats["husband_skin"], parent=torso, col=col)
+
+    # Polo Collar (back wrap + angled left/right collar flaps with crisp light trim + front placket)
+    make_torus("Husband_CollarBack", major_r=0.064, minor_r=0.013, loc=(0, -0.004, 0.352),
+               rot=(math.radians(10), 0, math.radians(160)), mat=mats["husband_polo"],
+               parent=torso, col=col, arc=math.radians(220))
+    for sx, side, yaw_c, roll_c in [(-0.043, "L", 28, -22), (0.043, "R", -28, 22)]:
+        make_ellipsoid(f"Husband_CollarFlap_{side}", (0.040, 0.017, 0.022), (sx, 0.060, 0.340),
+                       (math.radians(22), math.radians(roll_c), math.radians(yaw_c)),
+                       mat=mats["husband_polo"], parent=torso, col=col)
+        make_ellipsoid(f"Husband_CollarTrim_{side}", (0.038, 0.007, 0.006), (sx, 0.072, 0.329),
+                       (math.radians(22), math.radians(roll_c), math.radians(yaw_c)),
+                       mat=mats["husband_collar_trim"], parent=torso, col=col)
+    make_ellipsoid("Husband_Placket", (0.015, 0.011, 0.050), (0, 0.104, 0.290),
+                   (math.radians(-12), 0, 0), mat=mats["husband_polo"], parent=torso, col=col)
+    for bz in (0.306, 0.278):
+        make_ellipsoid("Husband_Button", (0.0055, 0.0045, 0.0055), (0, 0.114, bz),
+                       mat=mats["husband_collar_trim"], parent=torso, col=col)
+
+    # Articulated Head Group (angled warmly toward QK, Pypy & viewer)
+    head_grp = make_empty("Husband_Head", loc=(0, 0.014, 0.398), rot=(math.radians(2), 0, math.radians(6)), parent=torso, col=col)
+    make_ellipsoid("Husband_Face", (0.123, 0.110, 0.128), (0, 0, 0.112),
+                   mat=mats["husband_skin"], parent=head_grp, col=col, segs=28, rings=20)
+    # Visible neat ears (exposed by short hair)
+    for sx, side in [(-0.120, "L"), (0.120, "R")]:
+        make_ellipsoid(f"Husband_Ear_{side}", (0.017, 0.021, 0.030), (sx, -0.004, 0.106),
+                       mat=mats["husband_skin"], parent=head_grp, col=col)
+    make_ellipsoid("Husband_Nose", (0.015, 0.018, 0.015), (0, 0.110, 0.097),
+                   mat=mats["husband_skin"], parent=head_grp, col=col)
+    for sx in (-0.066, 0.066):
+        make_ellipsoid("Husband_Blush", (0.022, 0.007, 0.012), (sx, 0.098, 0.083),
+                       mat=mats["husband_blush"], parent=head_grp, col=col)
+
+    # Mathematically symmetric gentle warm closed-mouth smile (centered at bottom of XZ plane!)
+    # For arc=110 deg, Rx(90) puts arc in XZ, Ry(90 + 55 = 145) centers midpoint straight down at (0, 0, -1).
+    make_torus("Husband_Smile", major_r=0.025, minor_r=0.0038, loc=(0, 0.103, 0.087),
+               rot=(math.radians(90), math.radians(145), 0),
+               mat=mats["husband_lip"], parent=head_grp, col=col, arc=math.radians(110))
+
+    # Friendly warm eyes + catchlights + fuller neat eyebrows
+    for sx, side in [(-0.044, "L"), (0.044, "R")]:
+        make_ellipsoid(f"Husband_Eye_{side}", (0.0155, 0.011, 0.0155), (sx, 0.103, 0.114),
+                       mat=mats["eye_dark"], parent=head_grp, col=col)
+        make_ellipsoid(f"Husband_Spark_{side}", (0.0052, 0.0042, 0.0052), (sx + 0.0045, 0.113, 0.119),
+                       mat=mats["eye_spark"], parent=head_grp, col=col)
+        brow_rot = (0, math.radians(-5 if sx < 0 else 5), 0)
+        make_ellipsoid(f"Husband_Brow_{side}", (0.027, 0.006, 0.0062), (sx, 0.105, 0.144),
+                       rot=brow_rot, mat=mats["husband_hair"], parent=head_grp, col=col)
+
+    # Signature Thin Rectangular Metal Glasses!
+    for sx, side in [(-0.046, "L"), (0.046, "R")]:
+        make_rounded_rect_rim(f"Husband_GlassRim_{side}", half_w=0.033, half_h=0.020, corner_r=0.007, tube_r=0.0025,
+                              loc=(sx, 0.117, 0.114), mat=mats["husband_glasses"], parent=head_grp, col=col)
+    make_ellipsoid("Husband_GlassBridge", (0.013, 0.0028, 0.0028), (0, 0.118, 0.119),
+                   mat=mats["husband_glasses"], parent=head_grp, col=col)
+    for sx, side in [(-0.080, "L"), (0.080, "R")]:
+        make_ellipsoid(f"Husband_GlassTemple_{side}", (0.0028, 0.060, 0.0028), (sx, 0.058, 0.118),
+                       mat=mats["husband_glasses"], parent=head_grp, col=col)
+
+    # Sleek Short Side-Parted Black Hair with clean open forehead (matching reference photo!)
+    make_ellipsoid("Husband_HairCrown", (0.125, 0.116, 0.106), (0, -0.020, 0.156),
+                   mat=mats["husband_hair"], parent=head_grp, col=col, segs=28, rings=20)
+    make_ellipsoid("Husband_HairBack", (0.118, 0.064, 0.104), (0, -0.068, 0.102),
+                   (math.radians(-6), 0, 0), mat=mats["husband_hair"], parent=head_grp, col=col)
+    # Sleeker swept side-part volume (higher forehead hairline, parted at his right +X sweeping gently to -X)
+    make_ellipsoid("Husband_HairTopSweep", (0.086, 0.076, 0.042), (-0.024, 0.022, 0.208),
+                   (math.radians(10), math.radians(-10), math.radians(10)),
+                   mat=mats["husband_hair"], parent=head_grp, col=col, segs=24, rings=16)
+    make_ellipsoid("Husband_HairFringeL", (0.050, 0.044, 0.030), (-0.074, 0.052, 0.188),
+                   (math.radians(16), math.radians(-22), math.radians(18)),
+                   mat=mats["husband_hair"], parent=head_grp, col=col)
+    # Neater right-side hair beside the part (+X) leaving a clean open forehead
+    make_ellipsoid("Husband_HairPartRight", (0.052, 0.068, 0.038), (0.068, 0.010, 0.194),
+                   (math.radians(10), math.radians(22), math.radians(-10)),
+                   mat=mats["husband_hair"], parent=head_grp, col=col)
+    # Clean tapered sides neatly above ears
+    for sx, side, tilt in [(-0.113, "L", 8), (0.113, "R", -8)]:
+        make_ellipsoid(f"Husband_HairSide_{side}", (0.024, 0.060, 0.060), (sx, -0.010, 0.146),
+                       (math.radians(4), math.radians(tilt), 0),
+                       mat=mats["husband_hair"], parent=head_grp, col=col)
+
+    # Articulated Right Arm (natural relaxed shoulder slope + short navy sleeve + forearm resting on right thigh/knee)
+    r_arm = make_empty("Husband_RightArm", loc=(0.146, 0.010, 0.278),
+                       rot=(math.radians(22), math.radians(16), math.radians(-8)), parent=torso, col=col)
+    make_capsule_limb("Husband_RightSleeve", 0.047, 0.125, (0, 0, 0), (0, 0, 0), mats["husband_polo"], r_arm, col)
+    make_capsule_limb("Husband_RightUpperSkin", 0.040, 0.095, (0, 0, -0.108), (0, 0, 0), mats["husband_skin"], r_arm, col)
+    r_fore = make_empty("Husband_RightForearm", loc=(0, 0, -0.198),
+                        rot=(math.radians(46), math.radians(-14), math.radians(18)), parent=r_arm, col=col)
+    make_capsule_limb("Husband_RightLowerArm", 0.037, 0.175, (0, 0, 0), (0, 0, 0), mats["husband_skin"], r_fore, col)
+    make_ellipsoid("Husband_RightHand", (0.032, 0.042, 0.024), (0, 0.008, -0.186),
+                   mat=mats["husband_skin"], parent=r_fore, col=col)
+
+    # Articulated Left Arm (natural relaxed shoulder slope + short navy sleeve + forearm resting on left thigh/knee)
+    l_arm = make_empty("Husband_LeftArm", loc=(-0.146, 0.010, 0.278),
+                       rot=(math.radians(22), math.radians(-16), math.radians(8)), parent=torso, col=col)
+    make_capsule_limb("Husband_LeftSleeve", 0.047, 0.125, (0, 0, 0), (0, 0, 0), mats["husband_polo"], l_arm, col)
+    make_capsule_limb("Husband_LeftUpperSkin", 0.040, 0.095, (0, 0, -0.108), (0, 0, 0), mats["husband_skin"], l_arm, col)
+    l_fore = make_empty("Husband_LeftForearm", loc=(0, 0, -0.198),
+                        rot=(math.radians(46), math.radians(14), math.radians(-18)), parent=l_arm, col=col)
+    make_capsule_limb("Husband_LeftLowerArm", 0.037, 0.175, (0, 0, 0), (0, 0, 0), mats["husband_skin"], l_fore, col)
+    make_ellipsoid("Husband_LeftHand", (0.032, 0.042, 0.024), (0, 0.008, -0.186),
+                   mat=mats["husband_skin"], parent=l_fore, col=col)
+
+    return root
+

@@ -1,11 +1,11 @@
-import { CAMERA_PRESETS, STUDIO_ZONES } from "./creations.js?v=20261224r13";
-import { StudySpace3D } from "./scene.js?v=20261224r13";
+import { CAMERA_PRESETS, STUDIO_ZONES } from "./creations.js?v=20261225r16";
+import { StudySpace3D } from "./scene.js?v=20261225r16";
 
 const INTERACTION_LABELS = {
-  pet: "QK 正溫柔摸緊 Pypy 個頭，Pypy 開心到搖晒尾 ♥",
-  paw: "「Pypy 比手手！」Pypy 乖乖遞起白雪雪嘅前腳掌 🐾",
-  music: "書房響起輕柔節奏，QK 同 Pypy 一齊跟住音樂搖擺 ♪",
-  cozy: "暖燈之下，QK 同 Pypy 靜靜享受書房嘅安寧時光"
+  pet: "QK 正溫柔摸緊 Pypy 個頭，Sun 喺旁邊微笑望住，Pypy 開心到搖晒尾 ♥",
+  paw: "「Pypy 比手手！」Pypy 乖乖遞起白雪雪嘅前腳掌，Sun 喺旁邊開心打氣 🐾",
+  music: "書房響起輕柔節奏，QK、Sun 同 Pypy 一齊跟住音樂搖擺 ♪",
+  cozy: "暖燈之下，QK、Sun 同 Pypy 靜靜享受書房嘅安寧時光"
 };
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -149,7 +149,7 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     onLoaded: () => {
       loaderEl.classList.add("hidden");
-      showToast("歡迎嚟到 QK & Pypy 嘅創作書房 — 拖曳可環視，點擊空間標記即可打開作品面板");
+      showToast("歡迎嚟到 QK、Sun & Pypy 嘅創作書房 — 拖曳可環視，點擊空間標記即可打開作品面板");
     }
   });
 

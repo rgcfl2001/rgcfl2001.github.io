@@ -183,6 +183,8 @@ def generate_textures(tex_dir):
 def make_mat(name, color=(0.8, 0.8, 0.8, 1.0), roughness=0.5, metallic=0.0,
              tex_path=None, emission=None, emission_strength=0.0):
     mat = bpy.data.materials.new(name=name)
+    if not mat.node_tree:
+        mat.use_nodes = True
     nt = mat.node_tree
     bsdf = nt.nodes.get("Principled BSDF")
     bsdf.inputs["Base Color"].default_value = color
@@ -261,4 +263,14 @@ def create_all_materials(site_dir, tex_paths):
         "pypy_white": make_mat("PypyWhite", (0.97, 0.95, 0.90, 1.0), roughness=0.86),
         "pypy_nose": make_mat("PypyNose", (0.08, 0.07, 0.07, 1.0), roughness=0.24),
         "pypy_tongue": make_mat("PypyTongue", (0.92, 0.49, 0.52, 1.0), roughness=0.42),
+        # Husband avatar materials (dark navy polo, rectangular metal glasses, casual stone-taupe pants)
+        "husband_skin": make_mat("HusbandSkin", (0.93, 0.76, 0.64, 1.0), roughness=0.62),
+        "husband_blush": make_mat("HusbandBlush", (0.90, 0.60, 0.54, 1.0), roughness=0.72),
+        "husband_hair": make_mat("HusbandHair", (0.04, 0.035, 0.032, 1.0), roughness=0.44),
+        "husband_glasses": make_mat("HusbandGlasses", (0.24, 0.25, 0.28, 1.0), roughness=0.22, metallic=0.82),
+        "husband_polo": make_mat("HusbandPolo", (0.075, 0.105, 0.165, 1.0), roughness=0.82),
+        "husband_collar_trim": make_mat("HusbandCollarTrim", (0.82, 0.84, 0.86, 1.0), roughness=0.72),
+        "husband_pants": make_mat("HusbandPants", (0.56, 0.50, 0.43, 1.0), roughness=0.84),
+        "husband_socks": make_mat("HusbandSocks", (0.34, 0.36, 0.40, 1.0), roughness=0.90),
+        "husband_lip": make_mat("HusbandLip", (0.76, 0.50, 0.45, 1.0), roughness=0.52),
     }

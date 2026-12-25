@@ -11,7 +11,7 @@ if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
 from tex_gen import generate_textures, create_all_materials
-from build_avatars import build_qk_avatar, build_pypy_avatar, make_ellipsoid, make_torus
+from build_avatars import build_qk_avatar, build_pypy_avatar, build_husband_avatar, make_ellipsoid, make_torus
 
 
 def clear_scene():
@@ -20,6 +20,8 @@ def clear_scene():
     scene.unit_settings.system = "METRIC"
     scene.unit_settings.scale_length = 1.0
     world = bpy.data.worlds.new("StudyWorld")
+    if not world.node_tree:
+        world.use_nodes = True
     scene.world = world
     bg = world.node_tree.nodes.get("Background")
     if bg:
@@ -138,6 +140,8 @@ def add_books(col, mats, start_y, count, shelf_z, seed=1):
         m = bpy.data.materials.get(f"BookMat_{idx}")
         if not m:
             m = bpy.data.materials.new(f"BookMat_{idx}")
+            if not m.node_tree:
+                m.use_nodes = True
             bsdf = m.node_tree.nodes.get("Principled BSDF")
             bsdf.inputs["Base Color"].default_value = rgba
             bsdf.inputs["Roughness"].default_value = 0.78
@@ -503,9 +507,10 @@ def main():
     add_box("JuteRug", (1.56, 2.56, 0.016), (-0.10, -0.58, 0.010), mats["jute"], bevel=0.005, col=col_props, uv_scale=(3.0, 4.0))
     make_ellipsoid("KnittedPouf", (0.34, 0.34, 0.20), (-1.18, -1.62, 0.19), mat=mats["knit"], col=col_props, segs=24, rings=16)
 
-    # 6. Build QK & Pypy Stylized 3D Avatars!
+    # 6. Build QK, Pypy & Husband Stylized 3D Avatars!
     build_qk_avatar(mats, col_avatars)
     build_pypy_avatar(mats, col_avatars)
+    build_husband_avatar(mats, col_avatars)
 
     # 7. Warm Cycles Interior Lighting + Hero Camera (for Blender Render Verification!)
     def add_pt_light(name, loc, energy, color, radius=0.18):
