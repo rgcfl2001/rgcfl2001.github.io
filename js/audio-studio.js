@@ -1,9 +1,12 @@
 /**
  * Home Studio 3D — Browser-Native Web Audio Waveform Cutter & Studio Monitor DAW
- * Zero external dependencies: supports file import (MP3/WAV/M4A/OGG/WebM),
+ * Zero external CDN dependencies: supports Apple iPhone (.m4a AAC/ALAC, .caf, .mov)
+ * conversion via local MIT-licensed FFmpeg.wasm (18k+ stars), file import,
  * live mic recording, built-in Rhodes demo loop, trim/cut/fade/normalize/undo,
  * lossless 16-bit PCM WAV export, and live 3D monitor CanvasTexture sync.
  */
+
+import { convertToEditableWav } from "./iphone-converter.js?v=20261225r21";
 
 function formatTime(sec) {
   if (!Number.isFinite(sec) || sec < 0) sec = 0;
@@ -124,6 +127,12 @@ export class HomeAudioStudio {
     this.canvas = q("#studio-wave-canvas");
     this.ctx = this.canvas.getContext("2d");
     this.fileInput = q("#studio-file-input");
+    this.iphoneInput = q("#studio-iphone-input");
+    this.btnIphone = q("#studio-btn-iphone");
+    this.convertOverlay = q("#studio-convert-overlay");
+    this.convertMsg = q("#studio-convert-msg");
+    this.convertPct = q("#studio-convert-pct");
+    this.convertFill = q("#studio-convert-fill");
     this.trackTitleEl = q("#studio-track-title");
     this.trackMetaEl = q("#studio-track-meta");
     this.timeNowEl = q("#studio-time-now");
@@ -141,6 +150,13 @@ export class HomeAudioStudio {
 
   _bindEvents() {
     const q = (sel) => this.rootEl.querySelector(sel);
+
+    this.btnIphone.addEventListener("click", () => this.iphoneInput.click());
+    this.iphoneInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (file) this.convertIPhoneFile(file);
+      this.iphoneInput.value = "";
+    });
 
     q("#studio-btn-import").addEventListener("click", () => this.fileInput.click());
     this.fileInput.addEventListener("change", (e) => {
@@ -381,7 +397,69 @@ export class HomeAudioStudio {
     this._setBuffer(buf, true);
   }
 
+  _setConvertOverlay(visible, msg = "", pct = 0) {
+    if (!this.convertOverlay) return;
+    this.convertOverlay.hidden = !visible;
+    if (visible) {
+      this.convertMsg.textContent = msg;
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      this.convertPct.textContent = `${clamped}%`;
+      this.convertFill.style.width = `${clamped}%`;
+    }
+  }
+
+  async convertIPhoneFile(file) {
+    try {
+      this.stop();
+      this.btnIphone.disabled = true;
+      this._setConvertOverlay(true, `準備透過 FFmpeg.wasm 轉換「${file.name}」…`, 6);
+
+      const { wavArrayBuffer, wavFileName } = await convertToEditableWav(file, {
+        onStage: (msg, pct) => this._setConvertOverlay(true, msg, pct),
+        onProgress: (pct) => {
+          const scaled = 56 + Math.round(pct * 0.38);
+          this._setConvertOverlay(true, "FFmpeg.wasm 正在轉成無損 WAV…", scaled);
+        }
+      });
+
+      this._setConvertOverlay(true, "轉檔完成，正載入可剪裁波形…", 95);
+      const ctx = this._ensureAudioCtx();
+      const decoded = await ctx.decodeAudioData(wavArrayBuffer.slice(0));
+      this.trackName = wavFileName;
+      this.originalBuffer = decoded;
+      this.undoStack = [];
+      this._setBuffer(decoded, true);
+      this._setConvertOverlay(false);
+      this.onStatus(`已用 FFmpeg.wasm 轉成無損 WAV「${wavFileName}」（${formatTime(decoded.duration)}），可以直接剪裁！`);
+    } catch (err) {
+      console.error("FFmpeg iPhone convert failed:", err);
+      // Graceful fallback to browser native decoder if available
+      try {
+        const ctx = this._ensureAudioCtx();
+        const decoded = await ctx.decodeAudioData(await file.arrayBuffer());
+        const wavName = `${(file.name || "iPhone_Recording").replace(/\.[^.]+$/, "")}.wav`;
+        this.trackName = wavName;
+        this.originalBuffer = decoded;
+        this.undoStack = [];
+        this._setBuffer(decoded, true);
+        this._setConvertOverlay(false);
+        this.onStatus(`已轉成可剪裁 WAV「${wavName}」（${formatTime(decoded.duration)}）`);
+      } catch (nativeErr) {
+        console.error("Native audio decode fallback also failed:", nativeErr);
+        this._setConvertOverlay(false);
+        this.onStatus("轉換呢個檔案失敗，請確認檔案未損毀（支援 iPhone .m4a / ALAC / .caf / .mov）");
+      }
+    } finally {
+      this.btnIphone.disabled = false;
+    }
+  }
+
   async loadFile(file) {
+    const ext = (file.name || "").toLowerCase().split(".").pop();
+    // Apple Lossless .m4a / .caf / .mov often need FFmpeg.wasm — try native first for non-caf/mov, auto-fallback to FFmpeg.wasm!
+    if (ext === "caf" || ext === "mov" || ext === "amr" || ext === "3gp") {
+      return this.convertIPhoneFile(file);
+    }
     try {
       this.stop();
       const ctx = this._ensureAudioCtx();
@@ -393,8 +471,8 @@ export class HomeAudioStudio {
       this._setBuffer(decoded, true);
       this.onStatus(`已匯入「${this.trackName}」（${formatTime(decoded.duration)}）`);
     } catch (err) {
-      console.error("Audio decode failed:", err);
-      this.onStatus("未能解碼呢個音訊檔案，請試下 MP3、WAV 或 M4A 格式");
+      console.warn("Native decodeAudioData failed, falling back to FFmpeg.wasm:", err);
+      return this.convertIPhoneFile(file);
     }
   }
 

@@ -1,6 +1,6 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { GLTFLoader } from "../vendor/GLTFLoader.js";
-import { CAMERA_PRESETS, STUDIO_POV_CAMERA, STUDIO_ZONES } from "./creations.js?v=20261225r19";
+import { CAMERA_PRESETS, STUDIO_POV_CAMERA, STUDIO_ZONES } from "./creations.js?v=20261225r20";
 
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const Y_AXIS = new THREE.Vector3(0, 1, 0);

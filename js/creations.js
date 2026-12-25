@@ -144,10 +144,10 @@ export const STUDIO_ZONES = {
     showStudioLaunch: true,
     items: [
       {
-        title: "Home Studio 3D 剪聲室（內置瀏覽器剪聲器）",
-        tag: "Web Audio DAW",
+        title: "Home Studio 3D 剪聲室（內置 FFmpeg.wasm iPhone 轉 WAV ＋ 剪聲器）",
+        tag: "FFmpeg.wasm + Web Audio",
         date: "Live Now",
-        caption: "支援匯入 MP3／WAV／M4A 音檔或即時咪高峰錄音，可視化波形拖曳裁剪、剪走中段、平滑淡入淡出、音量標準化同即時匯出無損 WAV，所有音訊全本地處理，完全私密。"
+        caption: "內置 MIT 開源 18k+ 星 FFmpeg.wasm 引擎，100% 瀏覽器本地端將 Apple iPhone 錄音檔（.m4a AAC／Apple Lossless ALAC／.caf／.mov）無損轉成可剪裁 WAV，再即時波形裁剪、淡入淡出、音量平衡同匯出，零上傳、無廣告、完全私密。"
       },
       {
         title: "QK、Sun & Pypy 3D 互動書房",

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261225r19" />
+  <link rel="stylesheet" href="./styles.css?v=20261225r20" />
 </head>
 <body>
   <!-- Full-viewport 3D Blender + Three.js Canvas -->
@@ -108,7 +108,8 @@
   <!-- Immersive 3D Monitor-Framed Home Studio Audio Cutter Overlay -->
   <section id="studio-overlay" class="studio-overlay" role="dialog" aria-modal="false" aria-label="Home Studio 剪聲工作台" hidden>
     <div id="studio-drop-zone" class="studio-monitor-shell">
-      <input id="studio-file-input" type="file" accept="audio/*,video/*" hidden />
+      <input id="studio-file-input" type="file" accept="audio/*,video/*,.m4a,.caf,.mov" hidden />
+      <input id="studio-iphone-input" type="file" accept=".m4a,.caf,.mov,.mp4,.aac,.mp3,.wav,.flac,.ogg,.webm,.3gp,audio/*,video/*" hidden />
 
       <!-- Monitor Top DAW Header -->
       <div class="studio-header">
@@ -126,6 +127,7 @@
         </div>
 
         <div class="studio-header-actions">
+          <button id="studio-btn-iphone" type="button" class="st-btn st-iphone" title="用 FFmpeg.wasm 本地將 Apple iPhone 錄音（.m4a / ALAC / .caf / .mov）無損轉成可剪裁 WAV">iPhone 轉 WAV</button>
           <button id="studio-btn-import" type="button" class="st-btn">匯入音檔</button>
           <button id="studio-btn-record" type="button" class="st-btn st-rec">● 錄音</button>
           <button id="studio-btn-demo" type="button" class="st-btn st-ghost" title="載入書房暖調電鋼琴範例">範例</button>
@@ -137,7 +139,17 @@
       <!-- Interactive Waveform Viewport -->
       <div class="studio-wave-wrap">
         <canvas id="studio-wave-canvas" aria-label="音訊波形剪輯區"></canvas>
-        <div class="studio-drop-hint">放開即可匯入音檔到書房剪聲台</div>
+        <div class="studio-drop-hint">放開即可匯入或轉換 iPhone 音檔到書房剪聲台</div>
+        <div id="studio-convert-overlay" class="studio-convert-overlay" hidden>
+          <div class="studio-convert-card">
+            <div class="studio-convert-top">
+              <span class="studio-convert-badge">FFmpeg.wasm 本地轉檔</span>
+              <span id="studio-convert-pct" class="studio-convert-pct">0%</span>
+            </div>
+            <p id="studio-convert-msg" class="studio-convert-msg">準備轉換 iPhone 錄音成無損 WAV…</p>
+            <div class="studio-convert-bar"><div id="studio-convert-fill" class="studio-convert-fill"></div></div>
+          </div>
+        </div>
       </div>
 
       <!-- Transport & Zoom Bar -->
@@ -184,6 +196,6 @@
     </figure>
   </div>
 
-  <script type="module" src="./js/app.js?v=20261225r19"></script>
+  <script type="module" src="./js/app.js?v=20261225r21"></script>
 </body>
 </html>

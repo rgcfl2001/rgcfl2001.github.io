@@ -1305,6 +1305,90 @@ body.studio-mode .bottom-dock {
   background: rgba(250, 249, 245, 0.12);
 }
 
+.st-btn.st-iphone {
+  background: rgba(212, 132, 44, 0.24);
+  border-color: rgba(240, 182, 96, 0.55);
+  color: #FFE0A8;
+}
+
+.st-btn.st-iphone:hover:not(:disabled) {
+  background: rgba(212, 132, 44, 0.38);
+}
+
+.studio-convert-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: rgba(16, 14, 12, 0.86);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.studio-convert-overlay[hidden] {
+  display: none;
+}
+
+.studio-convert-card {
+  width: min(400px, 92%);
+  background: #231F1B;
+  border: 1px solid rgba(250, 249, 245, 0.12);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.studio-convert-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.studio-convert-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #4EE0A0;
+  background: rgba(78, 224, 160, 0.14);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.studio-convert-pct {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #F0B660;
+}
+
+.studio-convert-msg {
+  font-size: 0.8125rem;
+  color: rgba(250, 249, 245, 0.88);
+  line-height: 1.45;
+}
+
+.studio-convert-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(250, 249, 245, 0.10);
+  overflow: hidden;
+}
+
+.studio-convert-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #3EB884 0%, #F0B660 100%);
+  border-radius: 999px;
+  transition: width 0.16s ease;
+}
+
 @media (max-width: 760px) {
   .studio-overlay {
     padding: 72px 10px 18px;
