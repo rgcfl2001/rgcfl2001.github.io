@@ -177,6 +177,34 @@ def generate_textures(tex_dir):
     _save_rgba_png(p, arr)
     paths["sheet_music"] = p
 
+    # 12. Studio Monitor DAW Waveform Screen Texture (512x288)
+    dh, dw = 288, 512
+    dyy, dxx = np.mgrid[0:dh, 0:dw]
+    arr = np.zeros((dh, dw, 4), dtype=np.uint8)
+    arr[:] = [24, 22, 20, 255]
+    # Top DAW transport bar & bottom toolbar
+    arr[0:32, :] = [34, 31, 28, 255]
+    arr[dh - 34:dh, :] = [32, 29, 26, 255]
+    # Selected trim region highlight (subtle deep pine glow)
+    arr[44:dh - 46, 118:382] = [34, 56, 46, 255]
+    # Center zero-crossing line
+    arr[140:142, 24:dw - 24] = [74, 68, 60, 255]
+    # Stylized warm amber audio waveform bars
+    for x in range(28, dw - 28, 4):
+        nx = x / float(dw)
+        env = 0.28 + 0.62 * abs(np.sin(nx * 19.0) * np.cos(nx * 7.3 + 0.6))
+        amp = int(env * 66)
+        in_sel = 118 <= x <= 382
+        col_bar = [242, 182, 92, 255] if in_sel else [124, 110, 96, 255]
+        arr[141 - amp:141 + amp, x:x + 2] = col_bar
+    # Trim handles & bright playhead line
+    arr[44:dh - 46, 116:120] = [92, 214, 162, 255]
+    arr[44:dh - 46, 380:384] = [92, 214, 162, 255]
+    arr[38:dh - 40, 228:231] = [255, 244, 220, 255]
+    p = os.path.join(tex_dir, "studio_screen.png")
+    _save_rgba_png(p, arr)
+    paths["studio_screen"] = p
+
     return paths
 
 
@@ -273,4 +301,17 @@ def create_all_materials(site_dir, tex_paths):
         "husband_pants": make_mat("HusbandPants", (0.56, 0.50, 0.43, 1.0), roughness=0.84),
         "husband_socks": make_mat("HusbandSocks", (0.34, 0.36, 0.40, 1.0), roughness=0.90),
         "husband_lip": make_mat("HusbandLip", (0.76, 0.50, 0.45, 1.0), roughness=0.52),
+        # Upgraded Home Studio Audio Desk Gear materials
+        "studio_screen": make_mat("StudioScreen", roughness=0.16, tex_path=tex_paths["studio_screen"], emission_strength=0.95),
+        "speaker_body": make_mat("SpeakerBody", (0.11, 0.105, 0.10, 1.0), roughness=0.62),
+        "speaker_cone": make_mat("SpeakerCone", (0.94, 0.92, 0.87, 1.0), roughness=0.48),
+        "acoustic_foam": make_mat("AcousticFoam", (0.16, 0.155, 0.15, 1.0), roughness=0.95),
+        "interface_body": make_mat("InterfaceBody", (0.46, 0.11, 0.13, 1.0), roughness=0.28, metallic=0.72),
+        "desk_mat": make_mat("DeskMat", (0.28, 0.26, 0.24, 1.0), roughness=0.94),
+        "keycap_ivory": make_mat("KeycapIvory", (0.94, 0.91, 0.85, 1.0), roughness=0.55),
+        "keycap_pine": make_mat("KeycapPine", (0.15, 0.34, 0.26, 1.0), roughness=0.50),
+        "mic_gold": make_mat("MicGold", (0.80, 0.64, 0.36, 1.0), roughness=0.30, metallic=0.78),
+        "pop_mesh": make_mat("PopMesh", (0.14, 0.14, 0.15, 1.0), roughness=0.88),
+        "led_green": make_mat("LedGreen", (0.20, 0.92, 0.52, 1.0), roughness=0.2, emission=(0.20, 0.96, 0.52), emission_strength=3.6),
+        "led_amber": make_mat("LedAmber", (1.0, 0.72, 0.24, 1.0), roughness=0.2, emission=(1.0, 0.72, 0.24), emission_strength=3.2),
     }

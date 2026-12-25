@@ -917,3 +917,409 @@ button:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ==========================================================================
+   Home Studio Desk Monitor Audio Cutter Overlay (Monitor-Framed First-Person POV)
+   ========================================================================== */
+
+.studio-pill {
+  gap: 8px;
+}
+
+.studio-pill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #3EB884;
+  box-shadow: 0 0 8px rgba(62, 184, 132, 0.65);
+}
+
+.studio-pill.is-on .studio-pill-dot {
+  background: #FAF9F5;
+  box-shadow: 0 0 8px rgba(250, 249, 245, 0.75);
+}
+
+.drawer-studio-box {
+  background: var(--bg-secondary);
+  border-radius: var(--radius-card);
+  padding: var(--space-2) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.drawer-studio-box[hidden] {
+  display: none;
+}
+
+.studio-launch-btn {
+  min-height: var(--touch-min);
+  padding: 0 20px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--bg-primary);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(36, 82, 64, 0.28);
+  transition: background-color 0.18s ease, transform 0.14s ease;
+}
+
+.studio-launch-btn:hover {
+  background: var(--accent-hover);
+  transform: translateY(-1px);
+}
+
+.studio-launch-btn:active {
+  transform: scale(0.97);
+}
+
+/* When seated at the 3D desk monitor, fade distracting room HUD so the 3D desk gear shines */
+body.studio-mode #hotspot-layer,
+body.studio-mode .bottom-dock {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.studio-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 42;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 84px 20px 68px;
+  pointer-events: none;
+}
+
+.studio-overlay[hidden] {
+  display: none;
+}
+
+/* Sized & positioned to sit naturally inside the 3D monitor frame while keeping speakers, mic, interface & keyboard visible around it! */
+.studio-monitor-shell {
+  pointer-events: auto;
+  width: min(740px, 72vw);
+  height: min(410px, 60vh);
+  margin-top: -26px;
+  background: rgba(20, 17, 15, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #FAF9F5;
+  border-radius: 14px;
+  border: 3px solid #2A2520;
+  box-shadow: 0 22px 60px rgba(10, 8, 6, 0.65), inset 0 1px 0 rgba(255, 245, 228, 0.08);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              margin-top 0.28s ease;
+}
+
+.studio-overlay.is-expanded .studio-monitor-shell {
+  width: min(1020px, 92vw);
+  height: min(540px, calc(100vh - 140px));
+  margin-top: 0;
+}
+
+.studio-header {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #231F1B;
+  border-bottom: 1px solid rgba(250, 249, 245, 0.08);
+  flex-wrap: wrap;
+}
+
+.studio-track-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.studio-live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #4EE0A0;
+  box-shadow: 0 0 10px rgba(78, 224, 160, 0.75);
+  flex-shrink: 0;
+}
+
+.studio-track-texts {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.studio-track-texts strong {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #FAF9F5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 210px;
+}
+
+.studio-track-texts span {
+  font-size: 0.72rem;
+  color: rgba(250, 249, 245, 0.60);
+}
+
+.studio-vu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 96px;
+}
+
+.vu-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: rgba(250, 249, 245, 0.55);
+}
+
+.vu-track {
+  flex: 1;
+  height: 5px;
+  background: rgba(250, 249, 245, 0.10);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.vu-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #3FC98D 0%, #F0B660 72%, #E56353 100%);
+  border-radius: 99px;
+  transition: width 0.05s linear;
+}
+
+.studio-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.studio-wave-wrap {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 130px;
+  overflow: hidden;
+  background: #171411;
+}
+
+#studio-wave-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.studio-drop-hint {
+  position: absolute;
+  inset: 8px;
+  border-radius: 10px;
+  border: 2px dashed #4EE0A0;
+  background: rgba(20, 42, 33, 0.86);
+  color: #FAF9F5;
+  font-size: 0.95rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+.studio-monitor-shell.is-dragover .studio-drop-hint {
+  opacity: 1;
+}
+
+.studio-transport {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  background: #1D1916;
+  border-top: 1px solid rgba(250, 249, 245, 0.07);
+  flex-wrap: wrap;
+}
+
+.studio-transport-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.studio-time-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.studio-time-main {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #F0B660;
+}
+
+.studio-time-sub {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.74rem;
+  color: rgba(250, 249, 245, 0.66);
+}
+
+.studio-zoom-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.74rem;
+  color: rgba(250, 249, 245, 0.68);
+}
+
+.studio-zoom-group label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.studio-zoom-group input[type="range"] {
+  width: 68px;
+  accent-color: #4EE0A0;
+  cursor: pointer;
+}
+
+.studio-toolbar {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 14px;
+  background: #231F1B;
+  border-top: 1px solid rgba(250, 249, 245, 0.08);
+  flex-wrap: wrap;
+}
+
+.studio-edit-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.st-btn {
+  min-height: 32px;
+  padding: 0 11px;
+  border: 1px solid rgba(250, 249, 245, 0.12);
+  border-radius: 8px;
+  background: rgba(250, 249, 245, 0.08);
+  color: #FAF9F5;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.st-btn:hover:not(:disabled) {
+  background: rgba(250, 249, 245, 0.16);
+}
+
+.st-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.st-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.st-btn.st-ghost {
+  background: transparent;
+  border-color: rgba(250, 249, 245, 0.10);
+  color: rgba(250, 249, 245, 0.80);
+}
+
+.st-btn.st-primary,
+.st-btn.is-on {
+  background: var(--accent);
+  border-color: rgba(78, 224, 160, 0.45);
+  color: #FAF9F5;
+}
+
+.st-btn.st-primary.is-playing {
+  background: #D4842C;
+  border-color: rgba(255, 224, 168, 0.45);
+}
+
+.st-btn.st-rec {
+  color: #FF8E82;
+  border-color: rgba(255, 118, 102, 0.35);
+}
+
+.st-btn.st-rec.is-rec {
+  background: #C93D33;
+  color: #FAF9F5;
+  border-color: #FF8E82;
+}
+
+.st-btn.st-export {
+  background: #2C6A52;
+  border-color: rgba(78, 224, 160, 0.50);
+  color: #FAF9F5;
+  padding: 0 14px;
+}
+
+.st-btn.st-export:hover {
+  background: #368064;
+}
+
+.st-btn.st-close {
+  background: rgba(250, 249, 245, 0.12);
+}
+
+@media (max-width: 760px) {
+  .studio-overlay {
+    padding: 72px 10px 18px;
+    align-items: flex-end;
+  }
+  .studio-monitor-shell,
+  .studio-overlay.is-expanded .studio-monitor-shell {
+    width: 100%;
+    height: min(460px, 74vh);
+    margin-top: 0;
+  }
+  .studio-vu {
+    display: none;
+  }
+  .studio-wave-wrap {
+    min-height: 120px;
+  }
+}

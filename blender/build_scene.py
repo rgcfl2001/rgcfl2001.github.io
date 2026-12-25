@@ -446,19 +446,20 @@ def main():
         add_box(f"ACLouver_{sl}", (0.29, 0.010, 0.016), (win_x, 2.108, 1.855 + sl * 0.05), mats["oak_dark"], bevel=0.001, col=col_props)
     add_box("WindowACPanel", (0.11, 0.014, 0.28), (win_x + 0.26, 2.120, 1.955), mats["linen_box"], bevel=0.002, col=col_props)
 
-    # Skadis Pegboard centered right over the shifted Study Desk (next to Wardrobe!)
+    # Skadis Pegboard framed cleanly above the upgraded 27-inch Studio Monitor (Z: 1.24..1.68, below AC Window at 1.71!)
     peg_x = 0.21
-    add_box("SkadisPegboard", (0.86, 0.022, 0.56), (peg_x, 2.322, 1.30), mats["pegboard"], bevel=0.005, col=col_props)
-    make_torus("HeadphoneBand", 0.088, 0.012, (peg_x + 0.22, 2.280, 1.33), (math.radians(90), 0, 0), mats["black_metal"], col=col_props, arc=math.pi)
+    add_box("SkadisPegboard", (0.86, 0.022, 0.44), (peg_x, 2.322, 1.46), mats["pegboard"], bevel=0.005, col=col_props)
+    make_torus("HeadphoneBand", 0.088, 0.012, (peg_x + 0.22, 2.280, 1.50), (math.radians(90), 0, 0), mats["black_metal"], col=col_props, arc=math.pi)
     for hx in (peg_x + 0.132, peg_x + 0.308):
-        add_cyl("HeadphoneCup", 0.044, 0.044, 0.036, (hx, 2.280, 1.29), mats["black_metal"], (0, math.radians(90), 0), col=col_props)
+        add_cyl("HeadphoneCup", 0.044, 0.044, 0.036, (hx, 2.280, 1.46), mats["black_metal"], (0, math.radians(90), 0), col=col_props)
     for ex in (peg_x - 0.24, peg_x - 0.08):
-        make_torus("EarbudLoop", 0.046, 0.008, (ex, 2.290, 1.31), (math.radians(90), 0, 0), mats["black_metal"], col=col_props)
+        make_torus("EarbudLoop", 0.046, 0.008, (ex, 2.290, 1.48), (math.radians(90), 0, 0), mats["black_metal"], col=col_props)
     for cx in (peg_x + 0.17, peg_x + 0.27):
-        add_cyl("PegCup", 0.032, 0.036, 0.085, (cx, 2.280, 1.12), mats["white_matte"], col=col_props)
+        add_cyl("PegCup", 0.032, 0.036, 0.085, (cx, 2.280, 1.32), mats["white_matte"], col=col_props)
 
-    # Study Desk moved right next to Wardrobe (X = 0.21, width 1.04m -> -0.31..+0.73, right beside Wardrobe at +0.78!)
+    # Upgraded Home Studio Audio Editing Desk (X = 0.21, width 1.04m -> -0.31..+0.73, top surface Z = 0.759)
     desk_x = 0.21
+    desk_top_z = 0.759
     add_box("DeskTop", (1.04, 0.56, 0.038), (desk_x, 1.96, 0.74), mats["oak"], bevel=0.006, col=col_props, uv_scale=(2.0, 1.0))
     add_box("DeskDrawer", (0.56, 0.40, 0.045), (desk_x, 1.94, 0.70), mats["oak_dark"], bevel=0.004, col=col_props)
     for lx in (desk_x - 0.49, desk_x + 0.49):
@@ -466,13 +467,80 @@ def main():
             add_box("DeskLeg", (0.032, 0.032, 0.72), (lx, ly, 0.36), mats["black_metal"], bevel=0.003, col=col_props)
         add_box("DeskBar", (0.024, 0.50, 0.024), (lx, 1.96, 0.18), mats["black_metal"], bevel=0.002, col=col_props)
 
-    add_box("LaptopBase", (0.35, 0.24, 0.012), (desk_x, 1.96, 0.766), mats["laptop_metal"], bevel=0.004, col=col_props)
-    add_box("LaptopKeys", (0.30, 0.12, 0.006), (desk_x, 1.98, 0.776), mats["black_metal"], bevel=0.001, col=col_props)
-    add_box("LaptopLid", (0.35, 0.010, 0.23), (desk_x, 2.098, 0.885), mats["laptop_metal"], (math.radians(-13), 0, 0), bevel=0.004, col=col_props)
-    add_box("LaptopScreen", (0.324, 0.006, 0.204), (desk_x, 2.084, 0.885), mats["laptop_screen"], (math.radians(-13), 0, 0), bevel=0.0, col=col_props)
-    add_cyl("DeskMugL", 0.034, 0.036, 0.082, (desk_x - 0.33, 1.90, 0.802), mats["oak_dark"], col=col_props)
-    add_cyl("DeskMugR", 0.030, 0.034, 0.075, (desk_x + 0.25, 1.88, 0.799), mats["mug"], col=col_props)
-    add_plant("DeskMiniPlant", (desk_x + 0.39, 1.94, 0.761), mats, col_props, 0.044, 0.072, 11, with_saucer=True)
+    # 1. Warm Oak Monitor Riser Shelf (leaves tidy cubby underneath for audio interface & closed MacBook)
+    add_box("DeskRiserTop", (0.62, 0.21, 0.020), (desk_x, 2.11, desk_top_z + 0.076), mats["oak"], bevel=0.004, col=col_props, uv_scale=(1.6, 1.0))
+    for rx in (desk_x - 0.285, desk_x + 0.285):
+        add_box("DeskRiserLeg", (0.022, 0.19, 0.066), (rx, 2.11, desk_top_z + 0.033), mats["black_metal"], bevel=0.002, col=col_props)
+
+    # 2. 27-inch Thin-Bezel Studio Monitor on Riser (front screen faces -Y squarely for first-person editing POV!)
+    riser_top_z = desk_top_z + 0.086
+    mon_grp = bpy.data.objects.new("StudioMonitor_Group", None)
+    mon_grp.location = (desk_x, 2.115, riser_top_z)
+    col_props.objects.link(mon_grp)
+    add_box("StudioMonitorBase", (0.17, 0.13, 0.010), (0, 0.015, 0.005), mats["black_metal"], bevel=0.003, parent=mon_grp, col=col_props)
+    add_box("StudioMonitorStand", (0.036, 0.024, 0.165), (0, 0.036, 0.088), mats["black_metal"], bevel=0.003, parent=mon_grp, col=col_props)
+    add_box("StudioMonitorBody", (0.58, 0.020, 0.335), (0, 0.0, 0.208), mats["black_metal"], bevel=0.005, parent=mon_grp, col=col_props)
+    add_box("StudioMonitorChin", (0.58, 0.006, 0.014), (0, -0.011, 0.047), mats["black_metal"], bevel=0.002, parent=mon_grp, col=col_props)
+    add_box("StudioMonitorScreen", (0.556, 0.004, 0.312), (0, -0.014, 0.212), mats["studio_screen"], bevel=0.0, parent=mon_grp, col=col_props)
+    add_box("StudioMonitorLED", (0.010, 0.004, 0.003), (0.24, -0.015, 0.047), mats["led_amber"], bevel=0.0, parent=mon_grp, col=col_props)
+
+    # 3. Pair of Iconic White-Cone Studio Monitor Speakers (angled inward toward the seated listener!)
+    for side, sx, yaw_deg in (("L", desk_x - 0.415, 14), ("R", desk_x + 0.415, -14)):
+        spk = bpy.data.objects.new(f"StudioSpeaker_{side}", None)
+        spk.location = (sx, 2.09, desk_top_z)
+        spk.rotation_euler = (0, 0, math.radians(yaw_deg))
+        col_props.objects.link(spk)
+        add_box(f"SpeakerPad_{side}", (0.144, 0.164, 0.022), (0, 0, 0.011), mats["acoustic_foam"], bevel=0.003, parent=spk, col=col_props)
+        add_box(f"SpeakerCab_{side}", (0.136, 0.154, 0.215), (0, 0, 0.129), mats["speaker_body"], bevel=0.006, parent=spk, col=col_props)
+        # Iconic crisp warm-white 5" woofer cone + black dust cap + tweeter dome
+        add_cyl(f"SpeakerWooferRing_{side}", 0.050, 0.050, 0.008, (0, -0.079, 0.095), mats["black_metal"], (math.radians(90), 0, 0), segs=24, parent=spk, col=col_props)
+        add_cyl(f"SpeakerWoofer_{side}", 0.044, 0.036, 0.010, (0, -0.082, 0.095), mats["speaker_cone"], (math.radians(90), 0, 0), segs=24, parent=spk, col=col_props)
+        make_ellipsoid(f"SpeakerDustCap_{side}", (0.014, 0.007, 0.014), (0, -0.086, 0.095), mat=mats["black_metal"], parent=spk, col=col_props, segs=16, rings=10)
+        add_cyl(f"SpeakerTweeterRing_{side}", 0.024, 0.024, 0.006, (0, -0.079, 0.186), mats["black_metal"], (math.radians(90), 0, 0), segs=20, parent=spk, col=col_props)
+        make_ellipsoid(f"SpeakerTweeter_{side}", (0.013, 0.007, 0.013), (0, -0.083, 0.186), mat=mats["speaker_body"], parent=spk, col=col_props, segs=16, rings=10)
+        add_box(f"SpeakerLED_{side}", (0.008, 0.004, 0.004), (0.044 if side == "L" else -0.044, -0.079, 0.214), mats["led_amber"], bevel=0.0, parent=spk, col=col_props)
+
+    # 4. USB Audio Interface (Focusrite-inspired anodized ruby-metal unit with glowing gain halos tucked under riser!)
+    iface = bpy.data.objects.new("AudioInterface_Group", None)
+    iface.location = (desk_x + 0.13, 2.04, desk_top_z)
+    col_props.objects.link(iface)
+    add_box("AudioInterfaceBody", (0.175, 0.105, 0.044), (0, 0, 0.022), mats["interface_body"], bevel=0.006, parent=iface, col=col_props)
+    add_box("AudioInterfaceFace", (0.165, 0.006, 0.036), (0, -0.054, 0.022), mats["black_metal"], bevel=0.002, parent=iface, col=col_props)
+    for jx, idx in ((-0.058, 1), (-0.024, 2)):
+        add_cyl(f"InterfaceJack_{idx}", 0.009, 0.009, 0.006, (jx, -0.058, 0.022), mats["chrome"], (math.radians(90), 0, 0), segs=14, parent=iface, col=col_props)
+        add_cyl(f"InterfaceKnob_{idx}", 0.007, 0.007, 0.012, (jx + 0.044, -0.060, 0.028), mats["chrome"], (math.radians(90), 0, 0), segs=14, parent=iface, col=col_props)
+        make_torus(f"InterfaceLED_{idx}", 0.009, 0.0018, (jx + 0.044, -0.058, 0.028), (math.radians(90), 0, 0), mats["led_green"], parent=iface, col=col_props)
+    add_cyl("InterfaceMonitorKnob", 0.011, 0.011, 0.014, (0.056, -0.061, 0.022), mats["chrome"], (math.radians(90), 0, 0), segs=16, parent=iface, col=col_props)
+    add_box("Interface48VLED", (0.006, 0.004, 0.004), (0.036, -0.058, 0.012), mats["led_amber"], bevel=0.0, parent=iface, col=col_props)
+
+    # 5. Sleek Closed Aluminum MacBook docked neatly under left side of riser
+    add_box("DockedLaptop", (0.26, 0.18, 0.015), (desk_x - 0.13, 2.07, desk_top_z + 0.008), mats["laptop_metal"], bevel=0.004, col=col_props)
+
+    # 6. Studio Condenser Microphone + Desk Stand + Acoustic Pop Filter (left-front corner of desk!)
+    mic = bpy.data.objects.new("StudioMic_Group", None)
+    mic.location = (desk_x - 0.39, 1.83, desk_top_z)
+    mic.rotation_euler = (0, 0, math.radians(-26))
+    col_props.objects.link(mic)
+    add_cyl("MicBase", 0.056, 0.052, 0.016, (0, 0, 0.008), mats["black_metal"], segs=24, parent=mic, col=col_props)
+    add_cyl("MicStem", 0.007, 0.007, 0.145, (0, 0, 0.088), mats["black_metal"], segs=12, parent=mic, col=col_props)
+    make_torus("MicShockMount", 0.030, 0.0035, (0, 0, 0.178), (math.radians(12), 0, 0), mats["black_metal"], parent=mic, col=col_props)
+    add_cyl("MicBody", 0.019, 0.019, 0.088, (0, 0, 0.195), mats["black_metal"], (math.radians(12), 0, 0), segs=20, parent=mic, col=col_props)
+    make_ellipsoid("MicCapsule", (0.021, 0.021, 0.034), (0, -0.010, 0.254), (math.radians(12), 0, 0), mat=mats["mic_gold"], parent=mic, col=col_props, segs=20, rings=14)
+    # Round mesh pop filter + gooseneck arm
+    add_cyl("PopFilterArm", 0.003, 0.003, 0.095, (0.028, -0.026, 0.190), mats["black_metal"], (math.radians(32), math.radians(-24), 0), segs=8, parent=mic, col=col_props)
+    make_torus("PopFilterRing", 0.044, 0.004, (0.012, -0.068, 0.244), (math.radians(82), 0, math.radians(-12)), mats["black_metal"], parent=mic, col=col_props)
+    add_cyl("PopFilterMesh", 0.042, 0.042, 0.003, (0.012, -0.068, 0.244), mats["pop_mesh"], (math.radians(82), 0, math.radians(-12)), segs=24, parent=mic, col=col_props)
+
+    # 7. Wool Felt Desk Mat + 75% Mechanical Keyboard + Wireless Mouse + Cozy Mug & Mini Plant
+    add_box("DeskFeltMat", (0.52, 0.23, 0.004), (desk_x - 0.02, 1.83, desk_top_z + 0.002), mats["desk_mat"], bevel=0.002, col=col_props)
+    add_box("KeyboardCase", (0.31, 0.118, 0.016), (desk_x - 0.06, 1.84, desk_top_z + 0.012), mats["black_metal"], (math.radians(4), 0, 0), bevel=0.004, col=col_props)
+    add_box("KeyboardKeyBed", (0.288, 0.096, 0.008), (desk_x - 0.06, 1.84, desk_top_z + 0.022), mats["keycap_ivory"], (math.radians(4), 0, 0), bevel=0.002, col=col_props)
+    add_box("KeyboardEscKey", (0.020, 0.018, 0.009), (desk_x - 0.194, 1.878, desk_top_z + 0.026), mats["keycap_pine"], (math.radians(4), 0, 0), bevel=0.002, col=col_props)
+    add_box("KeyboardEnterKey", (0.036, 0.018, 0.009), (desk_x + 0.056, 1.835, desk_top_z + 0.025), mats["keycap_pine"], (math.radians(4), 0, 0), bevel=0.002, col=col_props)
+    make_ellipsoid("WirelessMouse", (0.029, 0.049, 0.015), (desk_x + 0.17, 1.83, desk_top_z + 0.014), mat=mats["black_metal"], col=col_props, segs=18, rings=12)
+
+    add_cyl("DeskMugR", 0.030, 0.034, 0.075, (desk_x + 0.34, 1.81, desk_top_z + 0.038), mats["mug"], col=col_props)
+    add_plant("DeskMiniPlant", (desk_x + 0.44, 1.87, desk_top_z + 0.002), mats, col_props, 0.042, 0.070, 11, with_saucer=True)
 
     # Back-Left Music Corner: White 88-Key Digital Piano + Bench + Sunburst Bass + Detailed Wide Corner Wardrobe on Right!
     build_white_digital_piano(col_props, mats, px=-0.94, py=2.12)

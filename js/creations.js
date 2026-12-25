@@ -32,11 +32,11 @@ export const CAMERA_PRESETS = [
   },
   {
     id: "desk",
-    label: "創作書桌",
-    pos: [0.21, 1.30, -0.58],
-    look: [0.21, 1.06, -2.10],
-    mobilePos: [0.21, 1.36, -0.28],
-    mobileLook: [0.21, 1.04, -2.10]
+    label: "剪聲書桌",
+    pos: [0.21, 1.18, -0.96],
+    look: [0.21, 0.99, -2.06],
+    mobilePos: [0.21, 1.28, -0.58],
+    mobileLook: [0.21, 0.98, -2.06]
   },
   {
     id: "music",
@@ -55,6 +55,13 @@ export const CAMERA_PRESETS = [
     mobileLook: [-1.68, 1.32, 0.08]
   }
 ];
+
+export const STUDIO_POV_CAMERA = {
+  pos: [0.21, 1.06, -1.18],
+  look: [0.21, 0.99, -2.10],
+  mobilePos: [0.21, 1.08, -1.10],
+  mobileLook: [0.21, 0.98, -2.10]
+};
 
 export const STUDIO_ZONES = {
   "qk-pypy": {
@@ -129,25 +136,25 @@ export const STUDIO_ZONES = {
   "desk": {
     id: "desk",
     preset: "desk",
-    title: "創作書桌 · 數位與網頁實驗室",
-    subtitle: "網頁作品、小工具與奇思妙想",
-    badge: "數位創作",
-    anchor: [0.21, 1.06, -1.98],
-    description: "洞洞板同木書桌係所有數碼作品誕生嘅地方——由互動網頁、生活小工具到創意實驗，都會放喺呢部筆電入面。",
+    title: "Home Studio 剪聲工作台",
+    subtitle: "27 吋監聽大 Mon · 監聽喇叭 · 錄音介面 · 電容咪",
+    badge: "剪聲工作台",
+    anchor: [0.21, 1.24, -2.02],
+    description: "張木書桌已經升級成專屬家庭錄音與剪聲工作台！配備 27 吋主螢幕、一對白盆監聽喇叭、USB 錄音介面同防噴電容咪——直接點擊 3D 螢幕或者下面按鈕，就可以第一身坐喺電腦前面望住 Mon 即時剪聲同匯出無損 WAV。",
+    showStudioLaunch: true,
     items: [
       {
-        title: "QK & Pypy 3D 互動書房（本網站）",
+        title: "Home Studio 3D 剪聲室（內置瀏覽器剪聲器）",
+        tag: "Web Audio DAW",
+        date: "Live Now",
+        caption: "支援匯入 MP3／WAV／M4A 音檔或即時咪高峰錄音，可視化波形拖曳裁剪、剪走中段、平滑淡入淡出、音量標準化同即時匯出無損 WAV，所有音訊全本地處理，完全私密。"
+      },
+      {
+        title: "QK、Sun & Pypy 3D 互動書房",
         tag: "3D Web Space",
         date: "2026.12",
         image: "./assets/room-reference.jpg",
-        caption: "以真實理想書房相片為藍本，用 Three.js 親手打造嘅溫暖植感 3D 個人創作空間，仲有 QK 同 Pypy 陪你一齊探索。"
-      },
-      {
-        title: "新網頁／小工具創作槽",
-        tag: "準備就緒",
-        date: "Waiting for Idea #1",
-        placeholder: true,
-        caption: "你想整任何互動小遊戲、靈修筆記器、音樂工具或者創意網站，之後都會直接擺上呢張書桌畀大家點開試玩。"
+        caption: "以真實理想書房相片為藍本，用 Blender 同 Three.js 親手打造嘅溫暖植感 3D 個人創作空間。"
       }
     ]
   },

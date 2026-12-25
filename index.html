@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261225r17" />
+  <link rel="stylesheet" href="./styles.css?v=20261225r19" />
 </head>
 <body>
   <!-- Full-viewport 3D Blender + Three.js Canvas -->
@@ -40,6 +40,10 @@
     </div>
 
     <div class="top-actions" role="toolbar" aria-label="場景顯示設定">
+      <button id="btn-studio-mode" class="control-pill studio-pill" type="button" aria-pressed="false" title="第一身坐上書桌，望住 3D 螢幕即時剪聲">
+        <span class="studio-pill-dot" aria-hidden="true"></span>
+        <span>剪聲台</span>
+      </button>
       <button id="btn-lighting" class="control-pill" type="button" aria-pressed="false" title="切換暖夜燈光或晨光模式">
         <span id="lighting-dot" class="status-dot evening" aria-hidden="true"></span>
         <span id="lighting-label">暖夜燈光</span>
@@ -90,9 +94,86 @@
         </div>
       </div>
 
+      <div id="drawer-studio-box" class="drawer-studio-box" hidden>
+        <p class="interact-prompt">準備好喺電腦前面剪聲？</p>
+        <button id="btn-drawer-open-studio" type="button" class="studio-launch-btn">
+          坐上書桌 · 望住 Mon 剪聲
+        </button>
+      </div>
+
       <div id="drawer-items" class="drawer-items"></div>
     </div>
   </aside>
+
+  <!-- Immersive 3D Monitor-Framed Home Studio Audio Cutter Overlay -->
+  <section id="studio-overlay" class="studio-overlay" role="dialog" aria-modal="false" aria-label="Home Studio 剪聲工作台" hidden>
+    <div id="studio-drop-zone" class="studio-monitor-shell">
+      <input id="studio-file-input" type="file" accept="audio/*,video/*" hidden />
+
+      <!-- Monitor Top DAW Header -->
+      <div class="studio-header">
+        <div class="studio-track-info">
+          <span class="studio-live-dot" aria-hidden="true"></span>
+          <div class="studio-track-texts">
+            <strong id="studio-track-title">Warm_Study_Rhodes.wav</strong>
+            <span id="studio-track-meta">Stereo · 44.1kHz · 00:08.0</span>
+          </div>
+        </div>
+
+        <div class="studio-vu" aria-label="即時音量電平">
+          <div class="vu-row"><span>L</span><div class="vu-track"><div id="studio-vu-l" class="vu-fill"></div></div></div>
+          <div class="vu-row"><span>R</span><div class="vu-track"><div id="studio-vu-r" class="vu-fill"></div></div></div>
+        </div>
+
+        <div class="studio-header-actions">
+          <button id="studio-btn-import" type="button" class="st-btn">匯入音檔</button>
+          <button id="studio-btn-record" type="button" class="st-btn st-rec">● 錄音</button>
+          <button id="studio-btn-demo" type="button" class="st-btn st-ghost" title="載入書房暖調電鋼琴範例">範例</button>
+          <button id="studio-btn-expand" type="button" class="st-btn st-ghost" title="切換放大或貼合 3D 螢幕大小">放大</button>
+          <button id="studio-btn-close" type="button" class="st-btn st-close" title="離開書桌返回 3D 書房 (Esc)">離開 ✕</button>
+        </div>
+      </div>
+
+      <!-- Interactive Waveform Viewport -->
+      <div class="studio-wave-wrap">
+        <canvas id="studio-wave-canvas" aria-label="音訊波形剪輯區"></canvas>
+        <div class="studio-drop-hint">放開即可匯入音檔到書房剪聲台</div>
+      </div>
+
+      <!-- Transport & Zoom Bar -->
+      <div class="studio-transport">
+        <div class="studio-transport-left">
+          <button id="studio-btn-play" type="button" class="st-btn st-primary">▶ 播放選區</button>
+          <button id="studio-btn-stop" type="button" class="st-btn">■ 停止</button>
+          <button id="studio-btn-loop" type="button" class="st-btn is-on" aria-pressed="true">↻ 循環</button>
+        </div>
+
+        <div class="studio-time-readout">
+          <span id="studio-time-now" class="studio-time-main">00:00.8</span>
+          <span id="studio-time-sel" class="studio-time-sub">選區 00:00.8 – 00:07.2（00:06.4）</span>
+        </div>
+
+        <div class="studio-zoom-group">
+          <label>縮放 <input id="studio-zoom" type="range" min="1" max="10" step="0.2" value="1" /></label>
+          <label>捲動 <input id="studio-scroll" type="range" min="0" max="0" step="0.005" value="0" disabled /></label>
+        </div>
+      </div>
+
+      <!-- Audio Editing Tools & Lossless WAV Export -->
+      <div class="studio-toolbar">
+        <div class="studio-edit-tools">
+          <button id="studio-btn-trim" type="button" class="st-btn" title="只保留 IN 到 OUT 之間嘅聲音">✂ 保留選區</button>
+          <button id="studio-btn-cut" type="button" class="st-btn" title="剪走 IN 到 OUT 之間並自動平滑接合">⌦ 剪走選區</button>
+          <button id="studio-btn-fadein" type="button" class="st-btn" title="為選區加入平滑淡入">◢ 淡入</button>
+          <button id="studio-btn-fadeout" type="button" class="st-btn" title="為選區加入平滑淡出">◣ 淡出</button>
+          <button id="studio-btn-norm" type="button" class="st-btn" title="自動調整音量至清晰飽滿電平">✦ 音量平衡</button>
+          <button id="studio-btn-undo" type="button" class="st-btn st-ghost" disabled>↶ 撤銷</button>
+        </div>
+
+        <button id="studio-btn-export" type="button" class="st-btn st-export">↓ 匯出無損 WAV</button>
+      </div>
+    </div>
+  </section>
 
   <!-- Lightbox for Full Artwork Inspection -->
   <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="作品大圖預覽" hidden>
@@ -103,6 +184,6 @@
     </figure>
   </div>
 
-  <script type="module" src="./js/app.js?v=20261225r17"></script>
+  <script type="module" src="./js/app.js?v=20261225r19"></script>
 </body>
 </html>

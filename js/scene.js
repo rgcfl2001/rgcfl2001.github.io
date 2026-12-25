@@ -1,6 +1,6 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { GLTFLoader } from "../vendor/GLTFLoader.js";
-import { CAMERA_PRESETS, STUDIO_ZONES } from "./creations.js?v=20261225r17";
+import { CAMERA_PRESETS, STUDIO_POV_CAMERA, STUDIO_ZONES } from "./creations.js?v=20261225r19";
 
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
@@ -18,19 +18,30 @@ function isPortrait() {
 }
 
 export class StudySpace3D {
-  constructor({ container, hotspotLayer, emoteLayer, onSelectZone, onInteractModeChange, onLoaded }) {
+  constructor({ container, hotspotLayer, emoteLayer, onSelectZone, onInteractModeChange, onOpenStudio, onLoaded }) {
     this.container = container;
     this.hotspotLayer = hotspotLayer;
     this.emoteLayer = emoteLayer;
     this.onSelectZone = onSelectZone;
     this.onInteractModeChange = onInteractModeChange;
+    this.onOpenStudio = onOpenStudio;
     this.onLoaded = onLoaded;
 
     this.interactMode = "pet";
     this.lightingMode = "evening";
     this.hotspotsVisible = true;
     this.activeHotspotId = null;
+    this.studioPovActive = false;
+    this.audioPlaying = false;
+    this.audioLevel = 0;
     this.rig = {};
+    this.interfaceLeds = [];
+    this.monitorMesh = null;
+    this.monitorCanvas = document.createElement("canvas");
+    this.monitorCanvas.width = 512;
+    this.monitorCanvas.height = 288;
+    this.monitorCtx = this.monitorCanvas.getContext("2d");
+    this.monitorTexture = null;
     this.clickableMeshes = [];
     this.hotspotEls = [];
     this.lastEmoteTime = 0;
@@ -224,6 +235,7 @@ export class StudySpace3D {
   }
 
   goToPreset(presetId) {
+    this.studioPovActive = false;
     const preset = CAMERA_PRESETS.find((c) => c.id === presetId) || CAMERA_PRESETS[0];
     const pArr = isPortrait() && preset.mobilePos ? preset.mobilePos : preset.pos;
     const lArr = isPortrait() && preset.mobileLook ? preset.mobileLook : preset.look;
@@ -235,6 +247,31 @@ export class StudySpace3D {
       t: 0,
       duration: 0.95
     };
+  }
+
+  goToStudioPov() {
+    this.studioPovActive = true;
+    const pArr = isPortrait() ? STUDIO_POV_CAMERA.mobilePos : STUDIO_POV_CAMERA.pos;
+    const lArr = isPortrait() ? STUDIO_POV_CAMERA.mobileLook : STUDIO_POV_CAMERA.look;
+    this.transition = {
+      startPos: this.camera.position.clone(),
+      startLook: this.camTarget.clone(),
+      endPos: new THREE.Vector3(...pArr),
+      endLook: new THREE.Vector3(...lArr),
+      t: 0,
+      duration: 0.85
+    };
+  }
+
+  updateMonitorScreen(drawFn) {
+    if (!this.monitorCtx || !this.monitorTexture) return;
+    drawFn(this.monitorCtx, this.monitorCanvas.width, this.monitorCanvas.height);
+    this.monitorTexture.needsUpdate = true;
+  }
+
+  setAudioPlaybackState(isPlaying, level = 0) {
+    this.audioPlaying = isPlaying;
+    this.audioLevel = level;
   }
 
   _clampInsideRoom(vec) {
@@ -296,7 +333,7 @@ export class StudySpace3D {
   _loadBlenderGLB() {
     const loader = new GLTFLoader();
     loader.load(
-      "./assets/models/study_space.glb?v=20261225r15",
+      "./assets/models/study_space.glb?v=20261225r18",
       (gltf) => {
         const root = gltf.scene;
         this.scene.add(root);
@@ -323,6 +360,17 @@ export class StudySpace3D {
             };
           }
           if (obj.isMesh) {
+            if (obj.name === "StudioMonitorScreen") {
+              this.monitorMesh = obj;
+              this.monitorTexture = new THREE.CanvasTexture(this.monitorCanvas);
+              this.monitorTexture.colorSpace = THREE.SRGBColorSpace;
+              const liveMat = new THREE.MeshBasicMaterial({ map: this.monitorTexture });
+              obj.material = liveMat;
+            }
+            if (obj.name.startsWith("InterfaceLED_") || obj.name.startsWith("SpeakerLED_")) {
+              obj.material = obj.material.clone();
+              this.interfaceLeds.push(obj.material);
+            }
             const isRoomShell = ["Floor", "Ceiling", "BackWall", "LeftWall", "RightWall", "FrontWall"].includes(obj.name);
             obj.castShadow = !isRoomShell;
             obj.receiveShadow = true;
@@ -377,6 +425,7 @@ export class StudySpace3D {
   }
 
   _handleCanvasClick(clientX, clientY) {
+    if (this.studioPovActive) return;
     const mouse = new THREE.Vector2(
       (clientX / window.innerWidth) * 2 - 1,
       -(clientY / window.innerHeight) * 2 + 1
@@ -398,6 +447,16 @@ export class StudySpace3D {
       const modes = ["pet", "paw", "music", "cozy"];
       const next = modes[(modes.indexOf(this.interactMode) + 1) % modes.length];
       this.setInteractionMode(next, true);
+      return;
+    }
+    if (
+      chain.includes("StudioMonitor") ||
+      chain.includes("AudioInterface") ||
+      chain.includes("StudioMic") ||
+      chain.includes("StudioSpeaker") ||
+      chain.includes("Keyboard")
+    ) {
+      if (this.onOpenStudio) this.onOpenStudio();
       return;
     }
     if (chain.includes("Gallery")) {
@@ -721,6 +780,15 @@ export class StudySpace3D {
     if (this.dust) {
       this.dust.rotation.y = elapsed * 0.018;
       this.dust.position.y = Math.sin(elapsed * 0.4) * 0.04;
+    }
+
+    if (this.interfaceLeds.length) {
+      const targetGlow = this.audioPlaying
+        ? 1.1 + this.audioLevel * 2.4
+        : 0.9 + Math.sin(elapsed * 2.2) * 0.15;
+      for (const m of this.interfaceLeds) {
+        if ("emissiveIntensity" in m) m.emissiveIntensity = targetGlow;
+      }
     }
 
     this._updateAvatars(elapsed);

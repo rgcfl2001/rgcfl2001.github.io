@@ -1,5 +1,6 @@
-import { CAMERA_PRESETS, STUDIO_ZONES } from "./creations.js?v=20261225r17";
-import { StudySpace3D } from "./scene.js?v=20261225r17";
+import { CAMERA_PRESETS, STUDIO_ZONES } from "./creations.js?v=20261225r19";
+import { StudySpace3D } from "./scene.js?v=20261225r19";
+import { HomeAudioStudio } from "./audio-studio.js?v=20261225r19";
 
 const INTERACTION_LABELS = {
   pet: "QK 正溫柔摸緊 Pypy 個頭，Sun 喺旁邊微笑望住，Pypy 開心到搖晒尾 ♥",
@@ -19,8 +20,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const drawerSubtitle = document.getElementById("drawer-subtitle");
   const drawerDesc = document.getElementById("drawer-desc");
   const drawerInteractBox = document.getElementById("drawer-interact-box");
+  const drawerStudioBox = document.getElementById("drawer-studio-box");
   const drawerItems = document.getElementById("drawer-items");
   const drawerClose = document.getElementById("drawer-close");
+
+  const studioOverlay = document.getElementById("studio-overlay");
+  const btnStudioMode = document.getElementById("btn-studio-mode");
+  const btnDrawerOpenStudio = document.getElementById("btn-drawer-open-studio");
+  const btnStudioClose = document.getElementById("studio-btn-close");
+  const btnStudioExpand = document.getElementById("studio-btn-expand");
 
   const lightboxEl = document.getElementById("lightbox");
   const lightboxImg = document.getElementById("lightbox-img");
@@ -72,6 +80,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function openZoneDrawer(zoneId) {
     const zone = STUDIO_ZONES[zoneId];
     if (!zone) return;
+    closeStudioMode(false);
     setActivePresetBtn(zone.preset);
 
     drawerBadge.textContent = zone.badge;
@@ -79,6 +88,7 @@ document.addEventListener("DOMContentLoaded", () => {
     drawerSubtitle.textContent = zone.subtitle;
     drawerDesc.textContent = zone.description;
     drawerInteractBox.hidden = !zone.showInteractions;
+    drawerStudioBox.hidden = !zone.showStudioLaunch;
 
     drawerItems.innerHTML = "";
     zone.items.forEach((item) => {
@@ -127,11 +137,63 @@ document.addEventListener("DOMContentLoaded", () => {
 
   drawerClose.addEventListener("click", closeDrawer);
 
-  // Keyboard accessibility: Esc closes Lightbox first, then Drawer
+  // First-person 3D Monitor Editing Mode
+  let studioOpen = false;
+  let studioRevealTimer = null;
+
+  function openStudioMode() {
+    if (studioOpen) return;
+    studioOpen = true;
+    closeDrawer();
+    setActivePresetBtn("desk");
+    document.body.classList.add("studio-mode");
+    btnStudioMode.classList.add("is-on");
+    btnStudioMode.setAttribute("aria-pressed", "true");
+    space.goToStudioPov();
+    clearTimeout(studioRevealTimer);
+    studioRevealTimer = setTimeout(() => {
+      if (!studioOpen) return;
+      studioOverlay.hidden = false;
+      audioStudio._renderWaveform();
+    }, 340);
+    showToast("已坐上書房剪聲台 — 拖曳綠色 IN / OUT 即可裁剪，按空白鍵播放");
+  }
+
+  function closeStudioMode(returnToDesk = true) {
+    if (!studioOpen) return;
+    studioOpen = false;
+    clearTimeout(studioRevealTimer);
+    studioOverlay.hidden = true;
+    studioOverlay.classList.remove("is-expanded");
+    btnStudioExpand.textContent = "放大";
+    document.body.classList.remove("studio-mode");
+    btnStudioMode.classList.remove("is-on");
+    btnStudioMode.setAttribute("aria-pressed", "false");
+    if (returnToDesk) {
+      space.goToPreset("desk");
+      setActivePresetBtn("desk");
+    }
+  }
+
+  btnStudioMode.addEventListener("click", () => {
+    if (studioOpen) closeStudioMode(true);
+    else openStudioMode();
+  });
+  btnDrawerOpenStudio.addEventListener("click", () => openStudioMode());
+  btnStudioClose.addEventListener("click", () => closeStudioMode(true));
+  btnStudioExpand.addEventListener("click", () => {
+    const exp = studioOverlay.classList.toggle("is-expanded");
+    btnStudioExpand.textContent = exp ? "貼合 Mon" : "放大";
+    setTimeout(() => audioStudio._renderWaveform(), 260);
+  });
+
+  // Keyboard accessibility: Esc closes Lightbox -> Studio Mode -> Drawer
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       if (!lightboxEl.hidden) {
         closeLightbox();
+      } else if (studioOpen) {
+        closeStudioMode(true);
       } else if (drawerEl.classList.contains("open")) {
         closeDrawer();
       }
@@ -154,11 +216,29 @@ document.addEventListener("DOMContentLoaded", () => {
       syncInteractionButtons(mode);
       showToast(INTERACTION_LABELS[mode] || "");
     },
+    onOpenStudio: () => openStudioMode(),
     onLoaded: () => {
       loaderEl.classList.add("hidden");
-      showToast("歡迎嚟到 QK、Sun & Pypy 嘅創作書房 — 拖曳可環視，點擊呼吸圓點即可展開作品面板");
+      syncMonitorTexture();
+      showToast("歡迎嚟到 QK、Sun & Pypy 嘅創作書房 — 直接點擊書桌大 Mon 或「剪聲台」即可望住 Mon 剪聲");
     }
   });
+
+  // Initialize Home Studio Web Audio Waveform Cutter & bind live 3D Monitor CanvasTexture
+  const audioStudio = new HomeAudioStudio({
+    rootEl: studioOverlay,
+    onStatus: (msg) => showToast(msg),
+    onScreenDirty: () => syncMonitorTexture(),
+    onPlaybackLevel: (isPlaying, level) => {
+      space.setAudioPlaybackState(isPlaying, level);
+    }
+  });
+
+  function syncMonitorTexture() {
+    space.updateMonitorScreen((ctx, w, h) => {
+      audioStudio.drawTo3DMonitorCanvas(ctx, w, h);
+    });
+  }
 
   // Populate Bottom Camera Navigation Bar (moves 3D camera only; 2D drawer opens only on 3D hotspot dot click)
   CAMERA_PRESETS.forEach((preset, idx) => {
@@ -170,6 +250,7 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.dataset.preset = preset.id;
     btn.textContent = preset.label;
     btn.addEventListener("click", () => {
+      closeStudioMode(false);
       setActivePresetBtn(preset.id);
       closeDrawer();
       space.goToPreset(preset.id);
