@@ -1,5 +1,5 @@
-import { CAMERA_PRESETS, STUDIO_ZONES } from "./creations.js?v=20261225r16";
-import { StudySpace3D } from "./scene.js?v=20261225r16";
+import { CAMERA_PRESETS, STUDIO_ZONES } from "./creations.js?v=20261225r17";
+import { StudySpace3D } from "./scene.js?v=20261225r17";
 
 const INTERACTION_LABELS = {
   pet: "QK 正溫柔摸緊 Pypy 個頭，Sun 喺旁邊微笑望住，Pypy 開心到搖晒尾 ♥",
@@ -122,6 +122,7 @@ document.addEventListener("DOMContentLoaded", () => {
     drawerEl.classList.remove("open");
     drawerEl.setAttribute("aria-hidden", "true");
     document.body.classList.remove("drawer-open");
+    if (space) space.setActiveHotspot(null);
   }
 
   drawerClose.addEventListener("click", closeDrawer);
@@ -142,14 +143,20 @@ document.addEventListener("DOMContentLoaded", () => {
     container: document.getElementById("canvas-wrap"),
     hotspotLayer: document.getElementById("hotspot-layer"),
     emoteLayer: document.getElementById("emote-layer"),
-    onSelectZone: (zoneId) => openZoneDrawer(zoneId),
+    onSelectZone: (zoneId) => {
+      if (!zoneId) {
+        closeDrawer();
+      } else {
+        openZoneDrawer(zoneId);
+      }
+    },
     onInteractModeChange: (mode) => {
       syncInteractionButtons(mode);
       showToast(INTERACTION_LABELS[mode] || "");
     },
     onLoaded: () => {
       loaderEl.classList.add("hidden");
-      showToast("歡迎嚟到 QK、Sun & Pypy 嘅創作書房 — 拖曳可環視，點擊空間標記即可打開作品面板");
+      showToast("歡迎嚟到 QK、Sun & Pypy 嘅創作書房 — 拖曳可環視，點擊呼吸圓點即可展開作品面板");
     }
   });
 

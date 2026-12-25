@@ -1,6 +1,6 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { GLTFLoader } from "../vendor/GLTFLoader.js";
-import { CAMERA_PRESETS, STUDIO_ZONES } from "./creations.js?v=20261225r16";
+import { CAMERA_PRESETS, STUDIO_ZONES } from "./creations.js?v=20261225r17";
 
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
@@ -29,6 +29,7 @@ export class StudySpace3D {
     this.interactMode = "pet";
     this.lightingMode = "evening";
     this.hotspotsVisible = true;
+    this.activeHotspotId = null;
     this.rig = {};
     this.clickableMeshes = [];
     this.hotspotEls = [];
@@ -244,19 +245,47 @@ export class StudySpace3D {
   }
 
   _initHotspots() {
-    Object.values(STUDIO_ZONES).forEach((zone) => {
+    Object.values(STUDIO_ZONES).forEach((zone, idx) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "hotspot";
-      btn.innerHTML = `<span class="hotspot-dot"></span><span>${zone.badge}</span>`;
+      btn.dataset.zone = zone.id;
+      btn.setAttribute("aria-label", zone.badge);
+      btn.setAttribute("aria-expanded", "false");
+      btn.style.setProperty("--breath-delay", `${(idx * 0.48).toFixed(2)}s`);
+      btn.innerHTML = `
+        <span class="hotspot-dot" aria-hidden="true"></span>
+        <span class="hotspot-eye" aria-hidden="true">
+          <svg viewBox="0 0 24 16" width="17" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1.5 8C4.4 3.4 8 1.5 12 1.5S19.6 3.4 22.5 8c-2.9 4.6-6.5 6.5-10.5 6.5S4.4 12.6 1.5 8Z"/>
+            <circle cx="12" cy="8" r="2.7" fill="currentColor" stroke="none"/>
+          </svg>
+        </span>
+        <span class="hotspot-label">${zone.badge}</span>
+      `;
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
+        if (this.activeHotspotId === zone.id) {
+          this.setActiveHotspot(null);
+          if (this.onSelectZone) this.onSelectZone(null);
+          return;
+        }
+        this.setActiveHotspot(zone.id);
         this.goToPreset(zone.preset);
-        this.onSelectZone(zone.id);
+        if (this.onSelectZone) this.onSelectZone(zone.id);
       });
       this.hotspotLayer.appendChild(btn);
       this.hotspotEls.push({ el: btn, pos: new THREE.Vector3(...zone.anchor), id: zone.id });
     });
+  }
+
+  setActiveHotspot(zoneId) {
+    this.activeHotspotId = zoneId || null;
+    for (const item of this.hotspotEls) {
+      const isAct = item.id === this.activeHotspotId;
+      item.el.classList.toggle("is-active", isAct);
+      item.el.setAttribute("aria-expanded", isAct ? "true" : "false");
+    }
   }
 
   setHotspotsVisible(visible) {

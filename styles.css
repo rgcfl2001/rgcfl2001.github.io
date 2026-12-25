@@ -258,7 +258,7 @@ button:focus-visible {
   background: var(--dot-morning);
 }
 
-/* 3D Projected Hotspots — Clean Warm Editorial Pills (>= 40-44px touch area) */
+/* 3D Projected Hotspots — Pure Breathing Dots at Rest, Open-Eye Reveal on Click (>= 44px touch area) */
 #hotspot-layer,
 #emote-layer {
   position: fixed;
@@ -271,53 +271,154 @@ button:focus-visible {
   position: absolute;
   transform: translate(-50%, -50%);
   pointer-events: auto;
-  min-height: 40px;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  background: var(--bg-glass);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  color: var(--text-strong);
+  justify-content: center;
+  gap: 0;
+  background: transparent;
+  color: var(--bg-primary);
   border: none;
-  padding: 6px 16px 6px 12px;
+  padding: 0;
   border-radius: var(--radius-pill);
   font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 6px 20px rgba(24, 18, 12, 0.20);
   white-space: nowrap;
-  transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease, opacity 0.25s ease;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 0.24s ease,
+              padding 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              gap 0.24s ease,
+              box-shadow 0.24s ease,
+              opacity 0.25s ease;
 }
 
 .hotspot:hover {
-  transform: translate(-50%, -52%) scale(1.04);
-  background: var(--accent);
-  color: var(--bg-primary);
+  transform: translate(-50%, -50%) scale(1.16);
 }
 
 .hotspot:active {
-  transform: translate(-50%, -50%) scale(0.97);
+  transform: translate(-50%, -50%) scale(0.95);
 }
 
+/* Pure glowing breathing dot when inactive */
 .hotspot-dot {
-  width: 9px;
-  height: 9px;
+  position: relative;
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 3px rgba(36, 82, 64, 0.20);
-  transition: background-color 0.18s ease, box-shadow 0.18s ease;
-  animation: breathDot 2.4s ease-in-out infinite;
+  border: 2.5px solid rgba(250, 249, 245, 0.96);
+  box-shadow: 0 2px 10px rgba(24, 18, 12, 0.38), 0 0 12px rgba(255, 232, 190, 0.55);
+  animation: breathDot 2.8s ease-in-out var(--breath-delay, 0s) infinite;
+  flex-shrink: 0;
+}
+
+.hotspot-dot::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid rgba(250, 249, 245, 0.88);
+  box-shadow: 0 0 10px rgba(255, 224, 168, 0.50);
+  animation: breathHalo 2.8s ease-in-out var(--breath-delay, 0s) infinite;
+  pointer-events: none;
 }
 
 .hotspot:hover .hotspot-dot {
-  background: var(--bg-primary);
-  box-shadow: 0 0 0 3px rgba(250, 249, 245, 0.28);
+  box-shadow: 0 3px 14px rgba(24, 18, 12, 0.42), 0 0 16px rgba(255, 236, 196, 0.85);
+}
+
+/* Eye icon & label stay completely hidden until clicked into */
+.hotspot-eye,
+.hotspot-label {
+  display: inline-flex;
+  align-items: center;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition: max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.2s ease,
+              transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hotspot-eye {
+  transform: scaleY(0.15);
+  flex-shrink: 0;
+}
+
+/* Clicked / Active State: Open little eye + show item badge pill */
+.hotspot.is-active {
+  gap: 7px;
+  min-height: 38px;
+  padding: 6px 14px 6px 11px;
+  background: var(--accent);
+  color: var(--bg-primary);
+  box-shadow: 0 8px 24px rgba(24, 18, 12, 0.28), 0 0 0 2px rgba(250, 249, 245, 0.82);
+}
+
+.hotspot.is-active:hover {
+  transform: translate(-50%, -52%) scale(1.04);
+  background: var(--accent-hover);
+}
+
+.hotspot.is-active .hotspot-dot {
+  display: none;
+}
+
+.hotspot.is-active .hotspot-eye {
+  max-width: 20px;
+  opacity: 1;
+  transform: scaleY(1);
+  animation: eyeOpen 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hotspot.is-active .hotspot-label {
+  max-width: 120px;
+  opacity: 1;
 }
 
 @keyframes breathDot {
-  0%, 100% { transform: scale(0.92); }
-  50% { transform: scale(1.18); }
+  0%, 100% {
+    transform: scale(0.92);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.16);
+    opacity: 1;
+  }
+}
+
+@keyframes breathHalo {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+@keyframes eyeOpen {
+  0% {
+    transform: scaleY(0.1);
+    opacity: 0.3;
+  }
+  65% {
+    transform: scaleY(1.14);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
 }
 
 /* Floating Reaction Emotes */
