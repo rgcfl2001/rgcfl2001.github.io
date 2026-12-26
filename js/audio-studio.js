@@ -52,7 +52,8 @@ function encodeWav16(audioBuffer) {
   for (let i = 0; i < numFrames; i++) {
     for (let c = 0; c < numCh; c++) {
       let s = channels[c][i];
-      if (s > 1) s = 1;
+      if (!Number.isFinite(s)) s = 0;
+      else if (s > 1) s = 1;
       else if (s < -1) s = -1;
       view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
       offset += 2;
@@ -85,6 +86,7 @@ export class HomeAudioStudio {
 
     // Playback state
     this.isPlaying = false;
+    this.playSeq = 0;
     this.sourceNode = null;
     this.analyser = null;
     this.analyserData = null;
@@ -112,12 +114,17 @@ export class HomeAudioStudio {
   }
 
   _ensureAudioCtx() {
-    if (!this.audioCtx) {
+    if (navigator.audioSession) {
+      try {
+        navigator.audioSession.type = "playback";
+      } catch (_) {}
+    }
+    if (!this.audioCtx || this.audioCtx.state === "closed") {
       const AC = window.AudioContext || window.webkitAudioContext;
       this.audioCtx = new AC();
     }
-    if (this.audioCtx.state === "suspended") {
-      this.audioCtx.resume();
+    if (this.audioCtx.state === "suspended" || this.audioCtx.state === "interrupted") {
+      this.audioCtx.resume().catch(() => {});
     }
     return this.audioCtx;
   }
@@ -151,14 +158,20 @@ export class HomeAudioStudio {
   _bindEvents() {
     const q = (sel) => this.rootEl.querySelector(sel);
 
-    this.btnIphone.addEventListener("click", () => this.iphoneInput.click());
+    this.btnIphone.addEventListener("click", () => {
+      this._ensureAudioCtx();
+      this.iphoneInput.click();
+    });
     this.iphoneInput.addEventListener("change", (e) => {
       const file = e.target.files?.[0];
       if (file) this.convertIPhoneFile(file);
       this.iphoneInput.value = "";
     });
 
-    q("#studio-btn-import").addEventListener("click", () => this.fileInput.click());
+    q("#studio-btn-import").addEventListener("click", () => {
+      this._ensureAudioCtx();
+      this.fileInput.click();
+    });
     this.fileInput.addEventListener("change", (e) => {
       const file = e.target.files?.[0];
       if (file) this.loadFile(file);
@@ -317,14 +330,42 @@ export class HomeAudioStudio {
     this.canvas.addEventListener("pointerup", endDrag);
     this.canvas.addEventListener("pointercancel", endDrag);
 
-    // Spacebar shortcut when studio monitor overlay is open
+    // Spacebar shortcut in capture phase so focused buttons or synthetic repeats never double-toggle!
+    const isSpace = (e) => e.code === "Space" || e.key === " ";
+    let spaceHeld = false;
     window.addEventListener("keydown", (e) => {
       if (this.rootEl.hidden) return;
-      if (e.code === "Space" && document.activeElement?.tagName !== "INPUT") {
+      if (isSpace(e) && document.activeElement?.tagName !== "INPUT") {
         e.preventDefault();
-        this.togglePlay(true);
+        e.stopPropagation();
+        if (document.activeElement && typeof document.activeElement.blur === "function") {
+          document.activeElement.blur();
+        }
+        if (!e.repeat && !spaceHeld) {
+          spaceHeld = true;
+          this.togglePlay(true);
+        }
       }
+    }, true);
+    window.addEventListener("keyup", (e) => {
+      if (isSpace(e)) {
+        spaceHeld = false;
+        if (!this.rootEl.hidden && document.activeElement?.tagName !== "INPUT") {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }
+    }, true);
+    window.addEventListener("blur", () => {
+      spaceHeld = false;
     });
+
+    // Unlock AudioContext on any pointer interaction inside the console (important for iPhone/Safari)
+    this.rootEl.addEventListener("pointerdown", () => {
+      if (this.audioCtx && (this.audioCtx.state === "suspended" || this.audioCtx.state === "interrupted")) {
+        this.audioCtx.resume().catch(() => {});
+      }
+    }, { passive: true });
 
     window.addEventListener("resize", () => this._renderWaveform());
   }
@@ -526,16 +567,16 @@ export class HomeAudioStudio {
   _setBuffer(buf, resetView = false) {
     this.buffer = buf;
     this._computePeaks();
+    this.zoom = 1;
+    this.scrollOffset = 0;
+    this.zoomSlider.value = "1";
+    this.scrollSlider.value = "0";
+    this.scrollSlider.max = "0";
+    this.scrollSlider.disabled = true;
     if (resetView) {
       this.selStart = buf.duration * 0.10;
       this.selEnd = buf.duration * 0.90;
       this.playhead = this.selStart;
-      this.zoom = 1;
-      this.scrollOffset = 0;
-      this.zoomSlider.value = "1";
-      this.scrollSlider.value = "0";
-      this.scrollSlider.max = "0";
-      this.scrollSlider.disabled = true;
     } else {
       this.selStart = 0;
       this.selEnd = buf.duration;
@@ -586,8 +627,14 @@ export class HomeAudioStudio {
     const prev = this.undoStack.pop();
     this.buffer = prev.buffer;
     this._computePeaks();
-    this.selStart = prev.selStart;
-    this.selEnd = prev.selEnd;
+    this.zoom = 1;
+    this.scrollOffset = 0;
+    this.zoomSlider.value = "1";
+    this.scrollSlider.value = "0";
+    this.scrollSlider.max = "0";
+    this.scrollSlider.disabled = true;
+    this.selStart = Math.max(0, Math.min(prev.selStart, this.buffer.duration));
+    this.selEnd = Math.max(this.selStart, Math.min(prev.selEnd, this.buffer.duration));
     this.playhead = this.selStart;
     this.trackMetaEl.textContent = `${this.buffer.numberOfChannels === 2 ? "Stereo" : "Mono"} · ${(this.buffer.sampleRate / 1000).toFixed(1)}kHz · ${formatTime(this.buffer.duration)}`;
     this.btnUndo.disabled = this.undoStack.length === 0;
@@ -608,8 +655,10 @@ export class HomeAudioStudio {
 
   trimKeepSelection() {
     if (!this.buffer) return;
-    const s0 = Math.floor(this.selStart * this.buffer.sampleRate);
-    const s1 = Math.floor(this.selEnd * this.buffer.sampleRate);
+    const len = this.buffer.length;
+    const sr = this.buffer.sampleRate;
+    const s0 = Math.max(0, Math.min(len - 1, Math.floor(this.selStart * sr)));
+    const s1 = Math.max(s0, Math.min(len, Math.floor(this.selEnd * sr)));
     if (s1 - s0 < 128) {
       this.onStatus("選取區間太短，請拉闊少少再裁剪");
       return;
@@ -617,7 +666,7 @@ export class HomeAudioStudio {
     this.stop();
     this._pushUndo();
     const ctx = this._ensureAudioCtx();
-    const out = ctx.createBuffer(this.buffer.numberOfChannels, s1 - s0, this.buffer.sampleRate);
+    const out = ctx.createBuffer(this.buffer.numberOfChannels, s1 - s0, sr);
     for (let c = 0; c < this.buffer.numberOfChannels; c++) {
       out.getChannelData(c).set(this.buffer.getChannelData(c).subarray(s0, s1));
     }
@@ -627,10 +676,11 @@ export class HomeAudioStudio {
 
   cutOutSelection() {
     if (!this.buffer) return;
+    const len = this.buffer.length;
     const sr = this.buffer.sampleRate;
-    const s0 = Math.floor(this.selStart * sr);
-    const s1 = Math.floor(this.selEnd * sr);
-    const remain = this.buffer.length - (s1 - s0);
+    const s0 = Math.max(0, Math.min(len - 1, Math.floor(this.selStart * sr)));
+    const s1 = Math.max(s0, Math.min(len, Math.floor(this.selEnd * sr)));
+    const remain = len - (s1 - s0);
     if (s1 - s0 < 128 || remain < 256) {
       this.onStatus("不能剪走整條音軌，請縮細選區再剪走中間部分");
       return;
@@ -639,12 +689,12 @@ export class HomeAudioStudio {
     this._pushUndo();
     const ctx = this._ensureAudioCtx();
     const out = ctx.createBuffer(this.buffer.numberOfChannels, remain, sr);
-    const fadeLen = Math.min(Math.floor(sr * 0.005), s0, this.buffer.length - s1);
+    const fadeLen = Math.min(Math.floor(sr * 0.005), s0, len - s1);
     for (let c = 0; c < this.buffer.numberOfChannels; c++) {
       const src = this.buffer.getChannelData(c);
       const dst = out.getChannelData(c);
-      dst.set(src.subarray(0, s0), 0);
-      dst.set(src.subarray(s1), s0);
+      if (s0 > 0) dst.set(src.subarray(0, s0), 0);
+      if (s1 < len) dst.set(src.subarray(s1), s0);
       // 5ms micro-smooth at splice point to prevent audible clicks
       for (let i = 0; i < fadeLen; i++) {
         const g = i / Math.max(1, fadeLen);
@@ -662,8 +712,8 @@ export class HomeAudioStudio {
     this._pushUndo();
     const out = this._cloneBuffer(this.buffer);
     const sr = out.sampleRate;
-    let s0 = Math.floor(this.selStart * sr);
-    let s1 = Math.floor(this.selEnd * sr);
+    let s0 = Math.max(0, Math.min(out.length - 1, Math.floor(this.selStart * sr)));
+    let s1 = Math.max(s0, Math.min(out.length, Math.floor(this.selEnd * sr)));
     // If whole track is selected, apply a musical 1.2s fade at the start/end
     if (s0 <= 16 && s1 >= out.length - 16) {
       const defaultFade = Math.min(Math.floor(sr * 1.2), Math.floor(out.length * 0.4));
@@ -739,67 +789,100 @@ export class HomeAudioStudio {
     if (this.isPlaying) {
       this.stop();
     } else if (this.buffer) {
+      const dur = this.buffer.duration;
+      const selStart = Math.max(0, Math.min(this.selStart, dur));
+      const selEnd = Math.max(selStart, Math.min(this.selEnd, dur));
+      const margin = Math.min(0.05, Math.max(0.01, (selEnd - selStart) * 0.1));
       const start = useSelection
-        ? (this.playhead >= this.selStart && this.playhead < this.selEnd - 0.05 ? this.playhead : this.selStart)
-        : this.playhead;
-      const end = useSelection ? this.selEnd : this.buffer.duration;
+        ? (this.playhead >= selStart && this.playhead < selEnd - margin ? this.playhead : selStart)
+        : Math.max(0, Math.min(this.playhead, Math.max(0, dur - 0.02)));
+      const end = useSelection ? selEnd : dur;
       this.play(start, end);
     }
   }
 
-  play(offsetSec, endSec) {
-    if (!this.buffer) return;
+  async play(offsetSec, endSec) {
+    if (!this.buffer || this.buffer.duration <= 0) return;
     this.stop();
-    const ctx = this._ensureAudioCtx();
-    const src = ctx.createBufferSource();
-    src.buffer = this.buffer;
+    const mySeq = ++this.playSeq;
 
-    const analyser = ctx.createAnalyser();
-    analyser.fftSize = 256;
-    this.analyserData = new Uint8Array(analyser.frequencyBinCount);
-
-    src.connect(analyser);
-    analyser.connect(ctx.destination);
-
-    const safeStart = Math.max(0, Math.min(offsetSec, this.buffer.duration - 0.02));
-    const safeEnd = Math.max(safeStart + 0.02, Math.min(endSec, this.buffer.duration));
-
-    if (this.loopSelection) {
-      src.loop = true;
-      src.loopStart = this.selStart;
-      src.loopEnd = Math.max(this.selStart + 0.05, this.selEnd);
-      src.start(0, safeStart);
-    } else {
-      src.start(0, safeStart, safeEnd - safeStart);
-    }
-
-    this.sourceNode = src;
-    this.analyser = analyser;
-    this.playStartCtxTime = ctx.currentTime;
-    this.playStartOffset = safeStart;
-    this.playRegionEnd = safeEnd;
-    this.isPlaying = true;
-    this.btnPlay.textContent = "❚❚ 暫停";
-    this.btnPlay.classList.add("is-playing");
-
-    src.onended = () => {
-      if (this.sourceNode === src && !this.loopSelection) {
-        this.isPlaying = false;
-        this.sourceNode = null;
-        this.playhead = this.selStart;
-        this.liveLevel = 0;
-        this.btnPlay.textContent = "▶ 播放選區";
-        this.btnPlay.classList.remove("is-playing");
-        this._updateVU(0);
-        this._renderWaveform();
-        this._updateTimeUI();
-        this.onPlaybackLevel(false, 0);
-        this.onScreenDirty();
+    try {
+      const ctx = this._ensureAudioCtx();
+      if (ctx.state === "suspended" || ctx.state === "interrupted") {
+        await ctx.resume();
       }
-    };
+      if (mySeq !== this.playSeq || !this.buffer) return;
+
+      const dur = this.buffer.duration;
+      const selStart = Math.max(0, Math.min(this.selStart, dur));
+      const selEnd = Math.max(selStart, Math.min(this.selEnd, dur));
+      const isFullTrack = selStart <= 0.002 && selEnd >= dur - 0.002;
+
+      const safeEnd = Math.max(Math.min(dur, 0.02), Math.min(endSec, dur));
+      const maxStart = Math.max(0, safeEnd - Math.min(0.02, safeEnd * 0.25));
+      const safeStart = Math.max(0, Math.min(offsetSec, maxStart));
+
+      const src = ctx.createBufferSource();
+      src.buffer = this.buffer;
+
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      this.analyserData = new Uint8Array(analyser.frequencyBinCount);
+
+      src.connect(analyser);
+      analyser.connect(ctx.destination);
+
+      if (this.loopSelection) {
+        src.loop = true;
+        if (isFullTrack) {
+          // Standard Web Audio full-buffer loop (avoids WebKit/Safari bug when loopEnd === buffer.duration)
+          src.loopStart = 0;
+          src.loopEnd = 0;
+        } else {
+          const loopStart = Math.max(0, Math.min(selStart, Math.max(0, dur - 0.02)));
+          const loopEnd = Math.min(dur, Math.max(loopStart + 0.02, selEnd));
+          src.loopStart = loopStart;
+          src.loopEnd = loopEnd;
+        }
+        src.start(0, safeStart);
+      } else {
+        const playDur = Math.max(0.01, safeEnd - safeStart);
+        src.start(0, safeStart, playDur);
+      }
+
+      this.sourceNode = src;
+      this.analyser = analyser;
+      this.playStartCtxTime = ctx.currentTime;
+      this.playStartOffset = safeStart;
+      this.playRegionEnd = safeEnd;
+      this.isPlaying = true;
+      this.btnPlay.textContent = "❚❚ 暫停";
+      this.btnPlay.classList.add("is-playing");
+
+      src.onended = () => {
+        if (this.sourceNode === src && !this.loopSelection) {
+          this.isPlaying = false;
+          this.sourceNode = null;
+          this.playhead = this.selStart;
+          this.liveLevel = 0;
+          this.btnPlay.textContent = "▶ 播放選區";
+          this.btnPlay.classList.remove("is-playing");
+          this._updateVU(0);
+          this._renderWaveform();
+          this._updateTimeUI();
+          this.onPlaybackLevel(false, 0);
+          this.onScreenDirty();
+        }
+      };
+    } catch (err) {
+      console.error("Audio playback error:", err);
+      this.stop();
+      this.onStatus("播放時遇到瀏覽器音訊限制，請再點擊一次「▶ 播放選區」");
+    }
   }
 
   stop() {
+    this.playSeq++;
     if (this.sourceNode) {
       try {
         this.sourceNode.onended = null;
